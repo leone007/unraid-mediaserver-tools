@@ -5,6 +5,8 @@
    - A click on any play/resume button is stopped and the request opens; „Most az egyszer mégis böngészőben nézem” lets that
      one playback through (the same click is replayed). A playback that starts some other way (autoplay, keyboard) is
      caught when its <video> appears: paused, the request opens; „once” resumes it, „Bezárás” stops it and goes back.
+   - From the 5th use of the loophole on (counted per user in this browser, localStorage) the title turns personal:
+     „Ó a picsába <név>! Hányszor kértelek…” (owner's text, 2026-11-29). <név> = NICK[user name] or the user name capitalised.
    - A request, not a lock: another client or a disabled script gets round it. The real lock is the per-user transcoding switch.
    ES5 only (the old Chromium of JMP and older TVs), no `inset`, no `:has`. */
 (function () {
@@ -15,13 +17,19 @@
 
   var SERVER = 'https://media.leone007.net';
   var DL = 'https://github.com/jellyfin/jellyfin-media-player/releases';
-  var isAdmin = null, passUntil = 0, open = false;
+  var isAdmin = null, passUntil = 0, open = false, userId = '', userName = '';
+  // optional nicknames: Jellyfin user name (lower case) -> how Zoli calls him or her
+  var NICK = {};
+  var ANGRY_FROM = 4; // loophole uses before the personal title shows (the 5th time)
 
   function checkAdmin() {
     try {
       var api = window.ApiClient;
       if (!api || !api.getCurrentUser) return;
-      api.getCurrentUser().then(function (u) { isAdmin = !!(u && u.Policy && u.Policy.IsAdministrator); }, function () {});
+      api.getCurrentUser().then(function (u) {
+        isAdmin = !!(u && u.Policy && u.Policy.IsAdministrator);
+        userId = (u && u.Id) || ''; userName = (u && u.Name) || '';
+      }, function () {});
     } catch (e) {}
   }
   checkAdmin();
@@ -33,6 +41,17 @@
     if (/Android|iPhone|iPad/i.test(ua)) return '';
     return 'Windows';
   }
+
+  function onceKey() { return 'jellynas_jmp_once_' + (userId || 'x'); }
+  function onceCount() { try { return parseInt(localStorage.getItem(onceKey()) || '0', 10) || 0; } catch (e) { return 0; } }
+  function onceAdd() { try { localStorage.setItem(onceKey(), String(onceCount() + 1)); } catch (e) {} }
+  function realName() {
+    var n = NICK[(userName || '').toLowerCase()];
+    if (n) return n;
+    var first = (userName || '').split(/[ ._\-]+/)[0] || '';
+    return first ? first.charAt(0).toUpperCase() + first.slice(1) : '';
+  }
+  function esc(t) { return String(t).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
 
   function css() {
     if (document.getElementById('jellynas-jmp-css')) return;
@@ -65,7 +84,9 @@
     d.setAttribute('role', 'dialog');
     d.setAttribute('aria-modal', 'true');
     d.innerHTML = '<div class="jd">' +
-      '<h2>Kérlek, ne böngészőből nézd</h2>' +
+      (onceCount() >= ANGRY_FROM
+        ? '<h2>Ó a picsába' + (realName() ? ' ' + esc(realName()) : '') + '! Hányszor kértelek, hogy töltsd le azt a rohadt Jellyfin Media Playert! \uD83D\uDE03</h2>'
+        : '<h2>Kérlek, ne böngészőből nézd</h2>') +
       '<p>Ha minden felhasználó böngészőből nézi a Jellyfint, az megterhelheti a szervert. Kérlek, a lejátszáshoz telepítsd a Jellyfin Media Playert.</p>' +
       '<p class="sig">– Zoli</p>' +
       '<div class="row"><a class="pri" href="' + DL + '" target="_blank" rel="noopener">Jellyfin Media Player letöltése' + (os ? ' (' + os + ')' : '') + '</a>' +
@@ -79,7 +100,7 @@
     d.addEventListener('click', function (e) {
       var t = e.target, x = t && t.getAttribute && t.getAttribute('data-x');
       if (x === 'close') { e.preventDefault(); done(onClose); }
-      else if (x === 'once') { e.preventDefault(); passUntil = Date.now() + 20000; done(onOnce); }
+      else if (x === 'once') { e.preventDefault(); passUntil = Date.now() + 20000; onceAdd(); done(onOnce); }
       else if (t === d) { done(onClose); }
     });
     document.addEventListener('keydown', key, true);
