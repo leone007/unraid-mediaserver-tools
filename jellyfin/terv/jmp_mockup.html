@@ -1,0 +1,69 @@
+<title>JMP kérés</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<style>
+/* Jellyfin web in a browser (Abyss-like dark), play blocked for non-admin users with a personal request; dark-only by choice */
+:root{--bg:#0b0d10;--fg:#eef1f4;--mut:#a8b0ba;--line:#2a3038;--panel:#161a20;--acc:#aa5cc3;--acc2:#00a4dc;--shade:rgba(4,6,9,.72);color-scheme:dark;--f:"Inter",system-ui,-apple-system,"Segoe UI",sans-serif}
+body{background:var(--bg);color:var(--fg);font-family:var(--f);font-size:15px;line-height:1.45}
+.wrap{max-width:1200px;margin:0 auto;padding-block:16px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));display:grid;gap:12px}
+.note{color:var(--mut);margin:0;font-size:13px;max-width:90ch}
+.br{border:1px solid var(--line);border-radius:8px;overflow:hidden;background:#000}
+.url{display:flex;gap:8px;align-items:center;padding:8px 12px;background:#1c2026;color:var(--mut);font-size:13px}
+.url span{background:#0f1216;border-radius:14px;padding:4px 12px;flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.page{position:relative;min-height:560px;background:linear-gradient(90deg,rgba(0,0,0,.92) 30%,rgba(0,0,0,.35)),radial-gradient(70% 90% at 75% 40%,#5a3b2a,#14100d 70%)}
+.top{display:flex;flex-wrap:wrap;gap:18px;padding:14px 22px;font-size:13px;font-weight:600}
+.top span{opacity:.85}
+.hero{padding:70px 40px 40px;max-width:560px;display:grid;gap:12px}
+.hero h1{font-size:44px;line-height:1.05;margin:0;letter-spacing:.01em}
+.meta{display:flex;flex-wrap:wrap;gap:8px;color:var(--mut);font-size:13px}
+.meta b{border:1px solid var(--line);border-radius:4px;padding:1px 6px;color:var(--fg);font-weight:600}
+.hero p{margin:0;color:#d8dde3}
+.btns{display:flex;gap:10px;align-items:center;margin-top:6px}
+.play{background:#fff;color:#000;border:0;border-radius:6px;padding:10px 20px;font:inherit;font-weight:700;cursor:pointer}
+.ib{width:40px;height:40px;border-radius:50%;border:1px solid var(--line);background:rgba(255,255,255,.08);color:var(--fg);font:inherit}
+.shade{position:absolute;inset:0;background:var(--shade);backdrop-filter:blur(3px);display:grid;place-items:center;padding:16px}
+.dlg{background:var(--panel);border:1px solid var(--line);border-radius:8px;width:min(520px,100%);padding:22px 22px 18px;display:grid;gap:14px;box-shadow:0 24px 60px rgba(0,0,0,.6)}
+.dlg h2{margin:0;font-size:19px}
+.dlg p{margin:0;font-size:15.5px;line-height:1.5}
+.sig{font-style:italic;color:var(--mut)}
+.dl{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.pri{background:var(--acc2);color:#fff;border:0;border-radius:6px;padding:10px 16px;font:inherit;font-weight:700;text-decoration:none}
+.sec{background:none;border:1px solid var(--line);color:var(--fg);border-radius:6px;padding:9px 14px;font:inherit;cursor:pointer}
+.os{color:var(--mut);font-size:13px}
+.os a{color:var(--mut)}
+.after{color:var(--mut);font-size:13px;border-top:1px solid var(--line);padding-top:10px}
+</style>
+<div class="wrap">
+  <p class="note">Mockup. Böngészőben nyitott Jellyfin, nem rendszergazda felhasználó. A „Lejátszás” gombra megjelenik a kérés (a te fiókodnál és a JMP-ben nem). A „Lejátszás”-t újra megnyomva látod megint.</p>
+  <div class="br">
+    <div class="url">◀ ▶ ⟳ <span>https://media.leone007.net/web/#/details?id=…</span></div>
+    <div class="page">
+      <div class="top"><span>JELLYNAS</span><span>Filmek</span><span>Sorozatok</span><span>Live TV</span><span>Megnézett</span><span>Katalógus</span></div>
+      <div class="hero">
+        <h1>Another Round</h1>
+        <div class="meta"><b>HU-16</b><span>2020</span><span>1 óra 56 perc</span><span>★ 7.6</span></div>
+        <p>Négy jóbarát, akik gimnáziumi tanárok, letesztelnek egy elméletet…</p>
+        <div class="btns"><button class="play" id="play" type="button">▶ Lejátszás</button><button class="ib" type="button" aria-label="Információ">i</button></div>
+      </div>
+      <div class="shade" id="sh">
+        <div class="dlg" role="dialog" aria-modal="true" aria-labelledby="dt">
+          <h2 id="dt">Kérlek, ne böngészőből nézd</h2>
+          <p>Ha minden felhasználó böngészőből nézi a Jellyfint, az megterhelheti a szervert. Kérlek, a lejátszáshoz telepítsd a Jellyfin Media Playert.</p>
+          <p class="sig">– Zoli</p>
+          <div class="dl"><a class="pri" id="dlb" href="https://github.com/jellyfin/jellyfin-media-player/releases" target="_blank" rel="noopener">Jellyfin Media Player letöltése (Windows)</a><button class="sec" id="cl" type="button">Bezárás</button></div>
+          <div class="os"><a href="#" id="once">Most az egyszer mégis böngészőben nézem</a></div>
+          <div class="os">Más gépre: <a href="https://github.com/jellyfin/jellyfin-media-player/releases" target="_blank" rel="noopener">Mac</a> · <a href="https://github.com/jellyfin/jellyfin-media-player/releases" target="_blank" rel="noopener">Linux</a></div>
+          <div class="after">Telepítés után a szerver címe: <b>https://media.leone007.net</b> (a <b>https://</b> is kell!), a belépés ugyanaz, mint itt.</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+<script>
+var sh=document.getElementById('sh');
+document.getElementById('cl').addEventListener('click',function(){sh.hidden=true;document.getElementById('play').focus();});
+document.getElementById('play').addEventListener('click',function(){sh.hidden=false;document.getElementById('cl').focus();});
+document.addEventListener('keydown',function(e){if(e.key==='Escape')sh.hidden=true;});
+document.getElementById('once').addEventListener('click',function(e){e.preventDefault();sh.hidden=true;var b=document.getElementById('play');b.textContent='▶ Lejátszás folyamatban… (böngészőben)';setTimeout(function(){b.textContent='▶ Lejátszás';},2500);});
+var ua=navigator.userAgent,os=/Mac/.test(ua)?'Mac':/Linux/.test(ua)&&!/Android/.test(ua)?'Linux':'Windows';
+document.getElementById('dlb').textContent='Jellyfin Media Player letöltése ('+os+')';
+</script>

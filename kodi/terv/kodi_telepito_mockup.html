@@ -1,0 +1,103 @@
+<title>JELLYNAS Kodi telepítő</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<style>
+/* two views side by side: what Kodi shows at the source address (TV), and the guide page on a phone. dark-only by choice */
+:root{--bg:#121418;--fg:#e8ebef;--mut:#9aa3af;--line:#2c323b;--panel:#1b1f26;--acc:#12b2e7;--pink:#e94cc2;--green:#3fb950;--amber:#e3b341;color-scheme:dark;--f:"Inter",system-ui,-apple-system,"Segoe UI",sans-serif;--mono:ui-monospace,Consolas,monospace}
+body{background:var(--bg);color:var(--fg);font-family:var(--f);font-size:14px;line-height:1.45}
+.wrap{max-width:1250px;margin:0 auto;padding-block:20px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));display:grid;gap:14px}
+.note{color:var(--mut);margin:0;max-width:90ch}
+.views{display:flex;flex-wrap:wrap;gap:22px;align-items:flex-start}
+.cap{color:var(--mut);font-size:12px;letter-spacing:.08em;text-transform:uppercase;margin:0 0 8px}
+.tv{flex:1 1 640px;min-width:0}
+.screen{aspect-ratio:16/9;max-width:100%;background:radial-gradient(120% 90% at 30% 20%,#232a36,#0b0d11);border:10px solid #050607;border-radius:8px;position:relative;overflow:hidden}
+.kd{position:absolute;inset:7% 18% 7% 18%;background:rgba(16,19,24,.97);border:1px solid #333b46;display:grid;grid-template-rows:auto auto 1fr auto;font-size:clamp(9px,1.25vw,15px)}
+.kd .h{padding:2.2% 3%;border-bottom:1px solid #333b46;font-weight:600}
+.kd .p{padding:1.4% 3%;color:var(--mut);font-family:var(--mono);font-size:.85em;border-bottom:1px solid #262c35}
+.kd ul{list-style:none;margin:0;padding:1% 0;overflow:auto}
+.kd li{padding:1.6% 3%;display:flex;gap:2.5%;align-items:center}
+.kd li.f{background:linear-gradient(90deg,var(--acc),#0a7fb0);color:#fff}
+.kd li .i{width:1.4em;text-align:center;opacity:.8}
+.kd .ft{padding:1.6% 3%;border-top:1px solid #333b46;color:var(--mut);font-size:.85em}
+.phone{flex:0 0 360px;max-width:100%}
+.ph{width:360px;max-width:100%;height:720px;border:10px solid #050607;border-radius:28px;background:#0f1115;overflow:hidden;display:grid;grid-template-rows:auto minmax(0,1fr)}
+.ph .bar{padding:10px 14px;background:#161a20;border-bottom:1px solid var(--line);font-family:var(--mono);font-size:12px;color:var(--mut);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pg{overflow-y:scroll;scrollbar-gutter:stable;padding:16px 14px 30px;display:grid;align-content:start;grid-auto-rows:max-content;gap:12px}
+.pg::-webkit-scrollbar{width:8px}.pg::-webkit-scrollbar-thumb{background:#3a434e;border-radius:8px}
+.hero{display:grid;gap:6px;padding-bottom:6px;border-bottom:1px solid var(--line)}
+.logo{font-weight:800;font-size:20px;letter-spacing:.04em;background:linear-gradient(90deg,var(--acc),var(--pink));-webkit-background-clip:text;background-clip:text;color:transparent}
+.hero p{margin:0;color:var(--mut);font-size:13px}
+.addr{display:flex;gap:6px;align-items:center;background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:8px 10px}
+.addr code{font-family:var(--mono);font-size:12.5px;flex:1;min-width:0;overflow-wrap:anywhere}
+.cp{background:var(--acc);color:#04121a;border:0;border-radius:4px;padding:4px 8px;font:inherit;font-size:12px;font-weight:600;cursor:pointer}
+details{border:1px solid var(--line);background:var(--panel);border-radius:8px}
+summary{list-style:none;cursor:pointer;padding:10px 12px;font-weight:600;display:flex;gap:8px;align-items:baseline}
+summary .n{color:var(--acc);font-variant-numeric:tabular-nums;min-width:1.2em}
+summary::after{content:"▸";margin-left:auto;color:var(--mut)}
+details[open] summary::after{content:"▾"}
+.tx{padding:0 12px 12px;display:grid;gap:7px;font-size:13.5px}
+.tx p{margin:0}.tx ol,.tx ul{margin:0;padding-left:18px;display:grid;gap:4px}
+.tx code{font-family:var(--mono);font-size:12px;background:#11151a;border:1px solid var(--line);border-radius:4px;padding:0 4px}
+.ft{display:inline-block;font-size:11px;font-weight:600;color:var(--amber);border:1px solid var(--amber);border-radius:4px;padding:0 5px;margin-right:4px}
+.warn{color:var(--amber);font-size:12.5px}
+.upd{color:var(--mut);font-size:12px;text-align:center}
+</style>
+<div class="wrap">
+  <p class="note">Mockup. Bal: ezt látja a Kodi, ha a Fájlkezelőben forrásként megadják a címet, és a „Telepítés ZIP-fájlból” alatt megnyitják. Jobb: ugyanennek a weboldalnak a telefonos útmutatója (görgethető, a lépések kinyithatók). A cím példa; a GitHub Pages bekapcsolása után dől el.</p>
+  <div class="views">
+    <div class="tv"><p class="cap">Tévén, a Kodiban</p>
+      <div class="screen"><div class="kd">
+        <div class="h">Telepítés ZIP-fájlból</div>
+        <div class="p">JELLYNAS › leone007.github.io/jellynas/kodi/</div>
+        <ul>
+          <li><span class="i">↰</span>..</li>
+          <li><span class="i">▣</span>kodi-beall/</li>
+          <li class="f"><span class="i">◆</span>repository.jellynas.zip</li>
+          <li><span class="i">◆</span>repository.jurialmunkey.zip</li>
+          <li><span class="i">◆</span>repository.kontell.zip</li>
+          <li><span class="i">◆</span>script.keymapedit.zip</li>
+          <li><span class="i">◆</span>script.service.ignoreforcedsubtitles.zip</li>
+        </ul>
+        <div class="ft">6 elem · frissítve 2026.11.29.</div>
+      </div></div>
+    </div>
+    <div class="phone"><p class="cap">Telefonon: az útmutató</p>
+      <div class="ph"><div class="bar">leone007.github.io/jellynas/</div>
+        <div class="pg">
+          <div class="hero"><div class="logo">leone007's JELLY</div><p>Kodi a JELLYNAS-hoz: tévére és androidos boxra. Kb. 20 perc.</p></div>
+          <div class="addr"><code>https://leone007.github.io/jellynas/kodi/</code><button class="cp" type="button" id="cp">Másolás</button></div>
+          <details open><summary><span class="n">0</span>A Kodi telepítése</summary><div class="tx">
+            <p><b>Android TV, Google TV</b> (TCL, Shield, Xiaomi…): Play Áruház › <b>Kodi</b>.</p>
+            <p><span class="ft">Fire TV</span>Az áruházban nincs: telepítsd a <b>Downloader</b> appot, abban nyisd meg a kodi.tv letöltését (arm64; régi Stickre armv7). Beállítások › Saját Fire TV › Fejlesztői beállítások › Ismeretlen alkalmazások: Downloader be.</p></div></details>
+          <details><summary><span class="n">1</span>Kodi alapbeállítások</summary><div class="tx"><ul>
+            <li>Beállítások › Felület: szint <b>Szakértő</b>, nyelv <b>Hungarian</b>, terület Central Europe.</li>
+            <li>Lejátszó › Nyelv: hang <b>English</b>, felirat <b>Hungarian</b>.</li>
+            <li>Rendszer › Képernyő: <b>1920×1080</b>; képfrissítés: indításkor/leállításkor.</li>
+            <li>Rendszer › Bővítmények: <b>Ismeretlen források: be</b>.</li></ul></div></details>
+          <details><summary><span class="n">2</span>A JELLYNAS forrás</summary><div class="tx"><ol>
+            <li>Beállítások › Fájlkezelő › <b>Forrás hozzáadása</b>.</li>
+            <li>„&lt;Nincs&gt;” helyére a fenti cím, név: <b>JELLYNAS</b>.</li></ol></div></details>
+          <details><summary><span class="n">3</span>Zipek, ebben a sorrendben</summary><div class="tx"><p>Bővítmények › <b>Telepítés ZIP-fájlból</b> › JELLYNAS:</p><ol>
+            <li><code>repository.jurialmunkey.zip</code></li><li><code>repository.kontell.zip</code></li><li><code>repository.jellynas.zip</code></li><li><code>script.keymapedit.zip</code></li><li><code>script.service.ignoreforcedsubtitles.zip</code></li></ol></div></details>
+          <details><summary><span class="n">4</span>Kofin és élő TV</summary><div class="tx"><p>Bővítmények › Telepítés tárolóból:</p><ol>
+            <li><b>Kofin</b>: cím <code>https://media.leone007.net</code>, belépés <b>Quick Connecttel</b> (a kódot a Jellyfinben hagyod jóvá).</li>
+            <li><b>Kofin PVR</b>: ugyanez a cím; Force remuxing és Force transcoding: ki.</li></ol><p class="warn">Tvheadend HTSP klienst ne telepíts: dupla csatornák lesznek.</p></div></details>
+          <details><summary><span class="n">5</span>JELLYNAS és a skin</summary><div class="tx"><ol><li><b>JELLYNAS</b> (Videó bővítmények).</li><li><b>Arctic Fuse 2 JELLYNAS</b> (Felület). Még ne válts rá.</li></ol></div></details>
+          <details><summary><span class="n">6</span>Menük, gombok, skinváltás</summary><div class="tx"><ol>
+            <li>Fájlkezelő: bal oldalt JELLYNAS › <code>kodi-beall</code>, jobb oldalt Profilkönyvtár › <code>addon_data</code>: másold át a két mappát.</li>
+            <li>A <code>keymaps</code> mappát a Profilkönyvtár gyökerébe (hosszú gombnyomások).</li>
+            <li>Felület › Skin: <b>Arctic Fuse 2 JELLYNAS</b>, tartsd meg.</li></ol>
+            <p><span class="ft">gyengébb eszköz</span>Fire TV Stick: a menüszerkesztőben az Összes film és Összes sorozat ki.</p></div></details>
+          <details><summary><span class="n">7</span>Rotten Tomatoes (nem kötelező)</summary><div class="tx"><p>Ingyenes OMDb-kulcs az omdbapi.com-ról, majd TMDb Helper › Beállítások › OMDb API key, és cache törlése. A kulcsot mindenki magának kéri.</p></div></details>
+          <details><summary><span class="n">?</span>Ha valami nem megy</summary><div class="tx"><ul><li>Függőségi hiba a skinnél: a jurialmunkey tárolóból tedd fel kézzel a hiányzót.</li><li>A Kodi nem lát semmit a forrásban: ellenőrizd a címet (a végén <code>/kodi/</code>).</li><li>Kérdés: írj leone007-nek.</li></ul></div></details>
+          <div class="upd">A zipek mindig a legfrissebbek · frissítve 2026.11.29.</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+<script>
+document.getElementById('cp').addEventListener('click',function(){var b=this,t='https://leone007.github.io/jellynas/kodi/';
+ var ok=function(){b.textContent='Másolva';setTimeout(function(){b.textContent='Másolás';},1500);};
+ try{navigator.clipboard.writeText(t).then(ok,function(){sel();});}catch(e){sel();}
+ function sel(){var r=document.createRange();r.selectNodeContents(b.previousElementSibling);var s=getSelection();s.removeAllRanges();s.addRange(r);}});
+</script>
