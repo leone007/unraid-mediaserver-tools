@@ -19,7 +19,11 @@
   var DL = 'https://github.com/jellyfin/jellyfin-media-player/releases';
   var isAdmin = null, passUntil = 0, open = false, userId = '', userName = '';
   // optional nicknames: Jellyfin user name (lower case) -> how Zoli calls him or her
-  var NICK = {};
+  var NICK = {
+    'baloghmate': 'Máté', 'kisgyorgyisti': 'Isti', 'kmilan': 'Milcsike', 'martonede': 'Ede', 'nagyzsuzsi': 'Zsuzsi',
+    'nazsolti': 'Zsolti', 'olaszgery': 'Geryke', 'ploszjano': 'Janókám', 'zsófi': 'Zsófika', 'bazsotom': 'Tamáskám'
+  };
+  var NEVER = { 'leone007': 1 }; // Zoli himself: never asked, even if not an administrator
   var ANGRY_FROM = 4; // loophole uses before the personal title shows (the 5th time)
 
   function checkAdmin() {
@@ -108,7 +112,7 @@
     var b = d.querySelector('button.sec'); if (b) try { b.focus(); } catch (e) {}
   }
 
-  function active() { return isAdmin === false && Date.now() > passUntil; }
+  function active() { return isAdmin === false && !NEVER[(userName || '').toLowerCase()] && Date.now() > passUntil; }
 
   // play / resume buttons on detail pages, cards and the mini player
   var SEL = '.btnPlay,.btnResume,.btnReplay,.detailButton-primary,[data-action="play"],[data-action="resume"],[data-action="playallfromhere"],.cardOverlayPlayButton,.playButton';
