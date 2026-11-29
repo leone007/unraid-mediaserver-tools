@@ -52,7 +52,8 @@ RUN apt-get update && apt-get install -y --no-install-recommends build-essential
 #   home with `cargo install`), nasm/cmake for crates with C/asm, NSIS for the Tauri setup.exe, osslsigncode for
 #   signing later, wine64 to start the Windows exes for a smoke test (not a real Windows: no CryptoAPI roots etc.).
 # - Office files: LibreOffice headless (MedMax xlsx, docx/pdf conversion), Python openpyxl/pandas for fake test exports;
-#   mdbtools for the NEAK full drug database (PUPHA_*.mdb, Access format: non-reimbursed products and prices, item 204).
+#   mdbtools for the NEAK full drug database (PUPHA_*.mdb, Access format: non-reimbursed products and prices, item 204);
+#   catdoc/antiword for old .doc files (OGYÉI SmPC/leaflets: halving, item 204), python3-docx, python3-venv (own tool venvs).
 # - PDF and scans: tesseract with Hungarian, ocrmypdf, qpdf, ghostscript (NEAK letters, law texts, scanned documents).
 # - Debugging and network: strace, lsof, nmap (own LAN only), traceroute, whois, file, tree, dos2unix, bc.
 # - PHP extras for plugin tests: sqlite3, zip, gd.
@@ -60,8 +61,8 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
         libwebkit2gtk-4.1-dev libgtk-3-dev libayatana-appindicator3-dev librsvg2-dev libssl-dev libsoup-3.0-dev \
         webkit2gtk-driver xvfb xauth \
         clang lld llvm nasm cmake nsis osslsigncode wine64 \
-        libreoffice-calc-nogui libreoffice-writer-nogui mdbtools \
-        python3-openpyxl python3-pandas python3-numpy python3-matplotlib python3-requests python3-yaml python3-lxml python3-bs4 \
+        libreoffice-calc-nogui libreoffice-writer-nogui mdbtools catdoc antiword \
+        python3-venv python3-docx python3-openpyxl python3-pandas python3-numpy python3-matplotlib python3-requests python3-yaml python3-lxml python3-bs4 \
         tesseract-ocr tesseract-ocr-hun ocrmypdf qpdf ghostscript \
         strace lsof nmap traceroute whois file tree dos2unix bc \
         php-sqlite3 php-zip php-gd \
