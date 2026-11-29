@@ -36,6 +36,10 @@ Patches:
   `jellynastv` from `Home_Menu_List_HiddenButton`, cancelled when the focus moves on) or at once with Right; back from
   the guide the item does not reopen it (`JellynasTV.Opened`, set by the guide window) until another item had focus; the
   alarm is armed again on every refocus. Plain background, no widgets.
+  Since 2.12.12.37 every other side menu item enters its content a second after it gets focus, exactly as Right
+  would (alarm `jellynasgo` = `Action(Right,10000)`, same hidden button); Right on the list stores the item in
+  `JellynasGo.Item` (Home), so Left/Back from its content does not enter it again; another item clears it; up, down,
+  left, right, Back, Info, the search button and leaving Home cancel the alarm. Also on Kodi start.
 - `06-tv-guide-look.patch` (written by `gen_guide.py`): Jellyfin-like TV guide: dark blocks with 4 px corners and 3 px gaps
   (`Layout_JellynasGuide_Programs`, no genre colours, no pills that shrink to circles), the airing programme lighter, the
   focused one white, title plus start-end time, a red dot for recording or timer; channel column number, logo, name

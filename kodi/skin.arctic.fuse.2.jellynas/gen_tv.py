@@ -1,6 +1,7 @@
 # writes the JELLYNAS Home TV list of patch 05 into an AF2 work copy (after patch 04): python3 gen_tv.py <af2 work copy>
 # The side menu item Live TV (path with TVGuide, TVChannels or pvr://) opens Kodi's TV guide window a second after it
 # gets focus (owner 2026-11-06; the epggrid only lives in that window); Back lands on the item without reopening it.
+# Every other item enters its content a second after it gets focus, as Right would (owner 2026-11-29, JellynasGo.Item).
 import re, sys
 AF = sys.argv[1] + '/1080i/'
 A = 'plugin.video.jellynas'
@@ -88,3 +89,53 @@ if 'jellynastv' not in m:
     assert m.count(HB) == 1
     m = m.replace(HB, HB + OPEN)
 open(AF + 'Includes_Home.xml', 'w').write(m)
+
+# side menu auto-enter (owner 2026-11-29): every other item enters its content 1 s after focus, as Right would
+def sub_once(f, old, new):
+    s = open(AF + f).read()
+    if new in s:
+        return
+    assert s.count(old) == 1, (f, old)
+    open(AF + f, 'w').write(s.replace(old, new))
+
+TVEND = '''            <onfocus condition="$EXP[Exp_JellynasTV] + String.IsEmpty(Window(Home).Property(JellynasTV.Opened))">AlarmClock(jellynastv,ActivateWindow(TVGuide),00:01,silent)</onfocus>
+'''
+GO = TVEND + '''            <!-- JELLYNAS: every other menu item enters its content a second after it gets focus, exactly as Right would
+                 (owner 2026-11-29: saves the Right press, also on Kodi start); JellynasGo.Item = the item entered last
+                 (set by Right on the list, Action_HomeMenu_OnRightLeft): back on it (Left/Back from its content) it does
+                 not enter again; another item clears it; leaving the list (up/down/left/right, back, info, search) cancels -->
+            <onfocus>CancelAlarm(jellynasgo,silent)</onfocus>
+            <onfocus condition="!Integer.IsEqual(Window(Home).Property(JellynasGo.Item),Container(300).CurrentItem)">ClearProperty(JellynasGo.Item,Home)</onfocus>
+            <onfocus condition="!$EXP[Exp_JellynasTV] + Window.IsActive(Home) + !Integer.IsEqual(Window(Home).Property(JellynasGo.Item),Container(300).CurrentItem)">AlarmClock(jellynasgo,Action(Right,10000),00:01,silent)</onfocus>
+'''
+sub_once('Includes_Home.xml', TVEND, GO)
+
+OB = '''    <include name="Home_Menu_List_OnBackInfo">
+        <oninfo>ActivateWindow(1170)</oninfo>
+'''
+sub_once('Includes_Home.xml', OB, OB + '''        <!-- JELLYNAS: no side menu auto-enter (Home_Menu_List_HiddenButton) after Back or Info -->
+        <oninfo>CancelAlarm(jellynasgo,silent)</oninfo>
+        <onback>CancelAlarm(jellynasgo,silent)</onback>
+''')
+
+SB = '''                <onfocus>ClearProperty(TMDbHelper.WidgetContainer.UpdateLock.OnFocus,1198)</onfocus>
+
+                <include>Home_Menu_List_OnBackInfo</include>
+                <onclick>$VAR[Action_ActivateSearchDiscover]</onclick>
+'''
+sub_once('Includes_Home.xml', SB, SB.replace('1198)</onfocus>\n', '1198)</onfocus>\n                <onfocus>CancelAlarm(jellynasgo,silent)</onfocus>   <!-- JELLYNAS: no side menu auto-enter -->\n', 1))
+
+R = '''            <onright condition="$EXP[Exp_JellynasGrid]">SetFocus(4900)</onright>
+'''
+sub_once('Includes_Actions.xml', R, '''            <!-- JELLYNAS: side menu auto-enter (Home_Menu_List_HiddenButton): leaving cancels it, Right on the list remembers the item -->
+            <onleft>CancelAlarm(jellynasgo,silent)</onleft>
+            <onup>CancelAlarm(jellynasgo,silent)</onup>
+            <ondown>CancelAlarm(jellynasgo,silent)</ondown>
+            <onright>CancelAlarm(jellynasgo,silent)</onright>
+            <onright condition="Control.HasFocus(300)">SetProperty(JellynasGo.Item,$INFO[Container(300).CurrentItem],Home)</onright>
+''' + R)
+
+H = '''    <onload>$VAR[Action_RatingsMonitor]</onload>
+'''
+sub_once('Home.xml', H, H + '''    <onunload>CancelAlarm(jellynasgo,silent)</onunload>   <!-- JELLYNAS: side menu auto-enter (patch 05) -->
+''')

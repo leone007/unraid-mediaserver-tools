@@ -1,8 +1,8 @@
 diff --git a/1080i/Includes_Actions.xml b/1080i/Includes_Actions.xml
-index 9d430a1..c428bf8 100644
+index 3d900bf..2ca1878 100644
 --- a/1080i/Includes_Actions.xml
 +++ b/1080i/Includes_Actions.xml
-@@ -586,7 +586,7 @@
+@@ -592,7 +592,7 @@
              <onright>ClearProperty(List.ViewContainer)</onright>
  
              <onup condition="$PARAM[search]">SetFocus(309)</onup>
@@ -12,10 +12,10 @@ index 9d430a1..c428bf8 100644
      </include>
  
 diff --git a/1080i/Includes_Home.xml b/1080i/Includes_Home.xml
-index 6c8bef7..7b47fa3 100644
+index ce4109a..821a3ff 100644
 --- a/1080i/Includes_Home.xml
 +++ b/1080i/Includes_Home.xml
-@@ -258,7 +258,7 @@
+@@ -269,7 +269,7 @@
                      <param name="search">false</param>
                      <param name="option">false</param>
                  </include>
@@ -24,7 +24,7 @@ index 6c8bef7..7b47fa3 100644
                  <ondown>SetFocus(300,0,absolute)</ondown>
              </control>
  
-@@ -421,25 +421,25 @@
+@@ -432,25 +432,25 @@
                          </include>
                      </control>
  
@@ -64,7 +64,7 @@ index 6c8bef7..7b47fa3 100644
                      </control>
  
                  </control>
-@@ -454,9 +454,10 @@
+@@ -465,9 +465,10 @@
                  <include>Dimension_Bottombar</include>
                  <control type="group">
                      <left>view_menu_main_head_x</left>
@@ -76,7 +76,7 @@ index 6c8bef7..7b47fa3 100644
                          <include content="View_Furniture_Bottom_ViewLine" condition="$PARAM[include_label]">
                              <param name="label">$PARAM[label]</param>
                              <param name="fade_condition">false</param>
-@@ -466,18 +467,12 @@
+@@ -477,18 +478,12 @@
                      <control type="group">
                          <centertop>50%</centertop>
                          <centerright>20</centerright>
@@ -99,7 +99,7 @@ index 6c8bef7..7b47fa3 100644
                          </control>
                      </control>
                  </control>
-@@ -491,7 +486,7 @@
+@@ -502,7 +497,7 @@
              <left>-view_menu_main</left>
              <include condition="!Skin.HasSetting(SideMenu.DisableProfileLogo) | [Skin.HasSetting(SideMenu.DisableSearchAndOptions) + $EXP[Exp_HomeMenu_IsExpanded]]">Home_Menu_Vert_Header</include>
              <include condition="!Skin.HasSetting(SideMenu.DisableSearchAndOptions)">Home_Menu_Vert_Search</include>

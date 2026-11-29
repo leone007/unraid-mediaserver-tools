@@ -1,9 +1,9 @@
 diff --git a/1080i/Includes_Actions.xml b/1080i/Includes_Actions.xml
-index f957922..9d430a1 100644
+index 2ee1344..3d900bf 100644
 --- a/1080i/Includes_Actions.xml
 +++ b/1080i/Includes_Actions.xml
-@@ -579,6 +579,7 @@
- 
+@@ -585,6 +585,7 @@
+             <onright condition="Control.HasFocus(300)">SetProperty(JellynasGo.Item,$INFO[Container(300).CurrentItem],Home)</onright>
              <onright condition="$EXP[Exp_JellynasGrid]">SetFocus(4900)</onright>
              <onright condition="$EXP[Exp_JellynasTV]">ActivateWindow(TVGuide)</onright>
 +            <onright condition="$EXP[Exp_JellynasCatalog]">SetFocus(4950)</onright>

@@ -1,10 +1,29 @@
+diff --git a/1080i/Home.xml b/1080i/Home.xml
+index bb49200..6f1cbdc 100644
+--- a/1080i/Home.xml
++++ b/1080i/Home.xml
+@@ -51,6 +51,7 @@
+     <onload condition="!Skin.HasSetting(Home.FirstRun)">AlarmClock(reloadskin,ReloadSkin(),00:00,silent)</onload>
+ 
+     <onload>$VAR[Action_RatingsMonitor]</onload>
++    <onunload>CancelAlarm(jellynasgo,silent)</onunload>   <!-- JELLYNAS: side menu auto-enter (patch 05) -->
+ 
+     <controls>
+         <include content="Hub_Controls" condition="String.IsEmpty(Skin.String(Hub.Home.ReplaceWindow))">
 diff --git a/1080i/Includes_Actions.xml b/1080i/Includes_Actions.xml
-index 2e07853..f957922 100644
+index 2e07853..2ee1344 100644
 --- a/1080i/Includes_Actions.xml
 +++ b/1080i/Includes_Actions.xml
-@@ -578,9 +578,10 @@
+@@ -577,10 +577,17 @@
+             <onleft condition="Skin.String(Home.LeftMenu.Action,Bump)">SetProperty(List.ViewContainer,300)</onleft>
              <onleft condition="Skin.String(Home.LeftMenu.Action,Bump)">SetFocus(331)</onleft>
  
++            <!-- JELLYNAS: side menu auto-enter (Home_Menu_List_HiddenButton): leaving cancels it, Right on the list remembers the item -->
++            <onleft>CancelAlarm(jellynasgo,silent)</onleft>
++            <onup>CancelAlarm(jellynasgo,silent)</onup>
++            <ondown>CancelAlarm(jellynasgo,silent)</ondown>
++            <onright>CancelAlarm(jellynasgo,silent)</onright>
++            <onright condition="Control.HasFocus(300)">SetProperty(JellynasGo.Item,$INFO[Container(300).CurrentItem],Home)</onright>
              <onright condition="$EXP[Exp_JellynasGrid]">SetFocus(4900)</onright>
 -            <onright condition="!$EXP[Exp_JellynasGrid] + $PARAM[c_view]">SetFocus($PARAM[i_view],0,absolute)</onright>
 -            <onright condition="!$EXP[Exp_JellynasGrid] + !$PARAM[c_view] + $PARAM[c_tmdb]">SetFocus($PARAM[i_tmdb])</onright>
@@ -31,10 +50,20 @@ index 75f2d10..8e92082 100644
      <expression name="Exp_JellynasGrid_Filtered">[[$EXP[Exp_JellynasGrid_Series] + [!String.IsEmpty(Window(Home).Property(JellynasGrid.series.letter)) | !String.IsEmpty(Window(Home).Property(JellynasGrid.series.sort)) | !String.IsEmpty(Window(Home).Property(JellynasGrid.series.unwatched)) | !String.IsEmpty(Window(Home).Property(JellynasGrid.series.genre))]] | [!$EXP[Exp_JellynasGrid_Series] + [!String.IsEmpty(Window(Home).Property(JellynasGrid.movies.letter)) | !String.IsEmpty(Window(Home).Property(JellynasGrid.movies.sort)) | !String.IsEmpty(Window(Home).Property(JellynasGrid.movies.unwatched)) | !String.IsEmpty(Window(Home).Property(JellynasGrid.movies.genre))]]]</expression>
      <expression name="Exp_JellynasGrid_BarFocus">[Control.HasFocus(4910) | ControlGroup(4920).HasFocus()]</expression>
 diff --git a/1080i/Includes_Home.xml b/1080i/Includes_Home.xml
-index 6dfb51f..6c8bef7 100644
+index 6dfb51f..ce4109a 100644
 --- a/1080i/Includes_Home.xml
 +++ b/1080i/Includes_Home.xml
-@@ -113,6 +113,12 @@
+@@ -11,6 +11,9 @@
+ 
+     <include name="Home_Menu_List_OnBackInfo">
+         <oninfo>ActivateWindow(1170)</oninfo>
++        <!-- JELLYNAS: no side menu auto-enter (Home_Menu_List_HiddenButton) after Back or Info -->
++        <oninfo>CancelAlarm(jellynasgo,silent)</oninfo>
++        <onback>CancelAlarm(jellynasgo,silent)</onback>
+         <onback condition="!Skin.HasSetting(Home.DisableMenuOnBack)">CancelAlarm(SplashTimeOut,silent)</onback>
+         <onback condition="!Skin.HasSetting(Home.DisableMenuOnBack)">SetProperty(307Refocus,$INFO[System.CurrentControlID])</onback>
+         <onback condition="!Skin.HasSetting(Home.DisableMenuOnBack)">SetFocus(307)</onback>
+@@ -113,6 +116,19 @@
          <control type="button">
              <visible allowhiddenfocus="true">false</visible>
              <animation effect="fade" start="0" end="0" time="50" reversible="false">Focus</animation>
@@ -44,9 +73,24 @@ index 6dfb51f..6c8bef7 100644
 +            <onfocus>CancelAlarm(jellynastv,silent)</onfocus>
 +            <onfocus condition="!$EXP[Exp_JellynasTV]">ClearProperty(JellynasTV.Opened,Home)</onfocus>
 +            <onfocus condition="$EXP[Exp_JellynasTV] + String.IsEmpty(Window(Home).Property(JellynasTV.Opened))">AlarmClock(jellynastv,ActivateWindow(TVGuide),00:01,silent)</onfocus>
++            <!-- JELLYNAS: every other menu item enters its content a second after it gets focus, exactly as Right would
++                 (owner 2026-11-29: saves the Right press, also on Kodi start); JellynasGo.Item = the item entered last
++                 (set by Right on the list, Action_HomeMenu_OnRightLeft): back on it (Left/Back from its content) it does
++                 not enter again; another item clears it; leaving the list (up/down/left/right, back, info, search) cancels -->
++            <onfocus>CancelAlarm(jellynasgo,silent)</onfocus>
++            <onfocus condition="!Integer.IsEqual(Window(Home).Property(JellynasGo.Item),Container(300).CurrentItem)">ClearProperty(JellynasGo.Item,Home)</onfocus>
++            <onfocus condition="!$EXP[Exp_JellynasTV] + Window.IsActive(Home) + !Integer.IsEqual(Window(Home).Property(JellynasGo.Item),Container(300).CurrentItem)">AlarmClock(jellynasgo,Action(Right,10000),00:01,silent)</onfocus>
  
              <onfocus condition="$EXP[Exp_HomeHub_IsVisible] + !Integer.IsEqual(Window(1198).Property(TMDbHelper.WidgetContainer.UpdateLock),ListItem.CurrentItem)">SetProperty(TMDbHelper.WidgetContainer.UpdateLock,$INFO[ListItem.CurrentItem],1198)</onfocus>
  
+@@ -242,6 +258,7 @@
+                 <onfocus condition="![$EXP[Exp_HomeMenu_IsExpanded] + Skin.String(Home.MenuStyle,Ribbon)]">ClearProperty(Background.ShowOverlay,Home)</onfocus>
+ 
+                 <onfocus>ClearProperty(TMDbHelper.WidgetContainer.UpdateLock.OnFocus,1198)</onfocus>
++                <onfocus>CancelAlarm(jellynasgo,silent)</onfocus>   <!-- JELLYNAS: no side menu auto-enter -->
+ 
+                 <include>Home_Menu_List_OnBackInfo</include>
+                 <onclick>$VAR[Action_ActivateSearchDiscover]</onclick>
 diff --git a/1080i/Includes_Hubs.xml b/1080i/Includes_Hubs.xml
 index ed1a42b..89c82e0 100644
 --- a/1080i/Includes_Hubs.xml
