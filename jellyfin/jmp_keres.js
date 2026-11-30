@@ -1,7 +1,7 @@
 /* JELLYNAS: in a plain browser, ask friends and family to watch in the Jellyfin Media Player (JS Injector, a script of its own).
    Owner's request (2026-11-29): browser playback can load the server (transcoding); the text is his personal ask, signed Zoli.
    - Shown only in a plain browser: not in JMP (user agent QtWebEngine / JellyfinMediaPlayer), not in any app that sets
-     window.NativeShell (Jellyfin Desktop, Android app), not for administrators (the owner).
+     window.NativeShell (Jellyfin Desktop, Android app), not on TVs (LG webOS, Samsung Tizen, Fire TV...), not for administrators.
    - A click on any play/resume button is stopped and the request opens; „Most az egyszer mégis böngészőben nézem” lets that
      one playback through (the same click is replayed). A playback that starts some other way (autoplay, keyboard) is
      caught when its <video> appears: paused, the request opens; „once” resumes it, „Bezárás” stops it and goes back.
@@ -13,7 +13,11 @@
   if (window.__jellynasJmpAsk) return;
   window.__jellynasJmpAsk = true;
   var ua = navigator.userAgent || '';
-  if (/QtWebEngine|JellyfinMediaPlayer|JellyfinDesktop/i.test(ua) || window.NativeShell) return;
+  // Apps and TVs are never asked (owner, 2026-11-30: it showed in the LG webOS Jellyfin app, which is a web page too).
+  // The UA test runs at load; the window objects are tested again at every click, because a TV app may set them late.
+  var APP_UA = /QtWebEngine|JellyfinMediaPlayer|JellyfinDesktop|Web0S|webOS|NetCast|SmartTV|SMART-TV|Tizen|HbbTV|BRAVIA|VIDAA|AFT[A-Z]|CrKey|Xbox|PlayStation|Roku/i;
+  function inApp() { return !!(window.NativeShell || window.webOS || window.PalmSystem || window.tizen || window.webapis); }
+  if (APP_UA.test(ua) || inApp()) return;
 
   var SERVER = 'https://media.leone007.net';
   var DL = 'https://github.com/jellyfin/jellyfin-media-player/releases';
@@ -112,7 +116,7 @@
     var b = d.querySelector('button.sec'); if (b) try { b.focus(); } catch (e) {}
   }
 
-  function active() { return isAdmin === false && !NEVER[(userName || '').toLowerCase()] && Date.now() > passUntil; }
+  function active() { return !inApp() && isAdmin === false && !NEVER[(userName || '').toLowerCase()] && Date.now() > passUntil; }
 
   // play / resume buttons on detail pages, cards and the mini player
   var SEL = '.btnPlay,.btnResume,.btnReplay,.detailButton-primary,[data-action="play"],[data-action="resume"],[data-action="playallfromhere"],.cardOverlayPlayButton,.playButton';
