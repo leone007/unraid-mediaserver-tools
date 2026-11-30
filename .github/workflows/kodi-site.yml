@@ -1,6 +1,7 @@
 # Builds kodi.leone007.net (item 205) from kodi/site/ and publishes it to GitHub Pages.
 # Runs when the guide (kodi/site/utmutato.md), the site sources, the build script or the
-# repository.jellynas zip change, every Monday (fresh upstream repository zips) and by hand.
+# repository.jellynas zip change, every Monday (fresh upstream repository zips) and by hand (Actions tab;
+# the PAT in ~/.gh_token has no Actions permission, so Claude triggers it with a commit).
 name: kodi-site
 on:
   push:
