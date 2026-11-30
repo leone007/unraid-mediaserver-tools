@@ -82,12 +82,14 @@ Bővítmények › **Telepítés tárolóból** › JELLYNAS repository:
 ## 6 · Menük, gombok, skinváltás
 
 1. Beállítások › **Fájlkezelő**. Bal oldalt: **JELLYNAS › kodi-beall › addon_data**. Jobb oldalt: **Profilkönyvtár › addon_data**.
-2. Bal oldalon a `script.skinvariables` mappán hosszú nyomás (vagy helyi menü) › **Másolás**, utána ugyanígy a `skin.arctic.fuse.2.jellynas` mappát. Felülírást engedélyezz.
-3. Bal oldalt lépj vissza a **kodi-beall**-ba, és a `keymaps` mappát a jobb oldali **Profilkönyvtár** gyökerébe másold (nem az addon_data alá). Ettől lesznek a távirányítón a hosszú nyomások.
+2. Bal oldalon a `script.skinvariables` mappán a **középső gomb hosszú nyomása** › **Másolás**, utána ugyanígy a `skin.arctic.fuse.2.jellynas` mappát. Felülírást engedélyezz.
+3. **Utoljára** a gombkiosztás: bal oldalt lépj vissza a **kodi-beall**-ba, jobb oldalt a **Profilkönyvtár** gyökerébe (nem az addon_data alá), és a `keymaps` mappát másold át ugyanígy.
 4. Beállítások › Felület › Megjelenés › **Skin: Arctic Fuse 2 JELLYNAS**, „Megtartod?” › **Igen**.
-5. Indítsd újra a Kodit.
+5. Indítsd újra a Kodit: ettől él a gombkiosztás.
 
 Gyengébb eszközön (pl. Fire TV Stick) a menüszerkesztőben kapcsold ki az **Összes film** és **Összes sorozat** pontot.
+
+> A `keymaps` mappa mindig az utolsó másolás legyen. A Kodi újraindítása után lép életbe: onnantól a középső gomb hosszú nyomása a kikapcsolás menüt hozza, nem a Másolás menüt, a helyi menü pedig a **jobb gomb hosszú nyomása**.
 
 **Hosszú nyomások:** jobb = helyi menü, középső = kikapcsolás menü; lejátszás közben jobb = következő felirat, fel = felirat késleltetése, le = hang késleltetése, középső = lejátszási infó.
 

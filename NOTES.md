@@ -424,3 +424,4 @@ Streambox Hungarian descriptions (item 147, 2026.10.14zy): hu_lib.php / hu_run.p
 - The fine-grained PAT in ~/.gh_token could push code and releases but not `.github/workflows/*` (needs the Workflows permission) and could not enable Pages (Pages permission): ask the owner to extend the token, do not work around it.
 - Python-Markdown needs 4-space nested lists, GitHub accepts 2-3: the build normalises, so the owner's edits on github.com render the same.
 - Settings copied from the owner's Mac carry absolute paths with his macOS user name (`image://%2fUsers%2f...`): the build refuses such paths; rewrite to `special://home/addons/...`.
+- Order in the Kodi file manager (owner, 2026-11-30): copy `keymaps/gen.xml` LAST. Kodi's default long press of the centre button opens the context menu (Copy); gen.xml maps it to the shutdown menu and the context menu to a long right, and it takes effect after a Kodi restart.
