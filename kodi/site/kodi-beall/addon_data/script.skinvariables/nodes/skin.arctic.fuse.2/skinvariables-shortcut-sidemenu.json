@@ -1,0 +1,197 @@
+[
+    {
+        "label": "JELLYNAS",
+        "path": "ActivateWindow(Home)",
+        "icon": "special://skin/extras/icons/equalizer.png",
+        "target": "",
+        "guid": "guid-55f6d4e5",
+        "widgets": [
+            {
+                "label": "Ezen a h\u00e9ten",
+                "path": "plugin://plugin.video.jellynas/?mode=week",
+                "icon": "special://home/addons/plugin.video.jellynas/resources/icon.png",
+                "target": "videos",
+                "guid": "guid-f8c59f87",
+                "widget_style": "Poster"
+            },
+            {
+                "label": "Megtekint\u00e9s folytat\u00e1sa",
+                "path": "plugin://plugin.video.jellynas/?mode=resume",
+                "icon": "special://home/addons/plugin.video.jellynas/resources/icon.png",
+                "target": "videos",
+                "guid": "guid-1e11e9e3",
+                "widget_style": "Landscape"
+            },
+            {
+                "label": "K\u00f6vetkezik",
+                "path": "plugin://plugin.video.jellynas/?mode=nextup",
+                "icon": "special://home/addons/plugin.video.jellynas/resources/icon.png",
+                "target": "videos",
+                "guid": "guid-6b3aff1b",
+                "disabled": "",
+                "widget_style": "Landscape"
+            },
+            {
+                "label": "Nemr\u00e9g hozz\u00e1adott filmek",
+                "path": "plugin://plugin.video.jellynas/?mode=movies",
+                "icon": "special://home/addons/plugin.video.jellynas/resources/icon.png",
+                "target": "videos",
+                "guid": "guid-73c2be53",
+                "widget_style": "Poster"
+            },
+            {
+                "label": "Nemr\u00e9g hozz\u00e1adott sorozatok",
+                "path": "plugin://plugin.video.jellynas/?mode=series",
+                "icon": "special://home/addons/plugin.video.jellynas/resources/icon.png",
+                "target": "videos",
+                "guid": "guid-0f42e6a6",
+                "widget_style": "Poster"
+            }
+        ],
+        "spotlight_label": "None",
+        "spotlight_path": "",
+        "spotlight_icon": "special://skin/extras/icons/watched-hide.png",
+        "spotlight_target": ""
+    },
+    {
+        "label": "$LOCALIZE[31085]",
+        "icon": "special://skin/extras/icons/livetv.png",
+        "path": "ActivateWindow(TVGuide)",
+        "target": "",
+        "widgets": [
+            {
+                "label": "$LOCALIZE[568]",
+                "path": "pvr://channels/tv/*",
+                "widget_style": "Square",
+                "target": "tvguide",
+                "guid": "guid-27538532"
+            },
+            {
+                "label": "$LOCALIZE[19017]",
+                "path": "pvr://recordings/tv/active?view=flat",
+                "widget_style": "Square",
+                "target": "tvguide",
+                "guid": "guid-1db27e6d"
+            }
+        ],
+        "guid": "guid-e79824eb",
+        "spotlight_label": "None",
+        "spotlight_path": "",
+        "spotlight_icon": "special://skin/extras/icons/watched-hide.png",
+        "spotlight_target": ""
+    },
+    {
+        "label": "\u00d6sszes film",
+        "icon": "special://skin/extras/icons/film.png",
+        "path": "plugin://plugin.video.jellynas/?mode=allmovies",
+        "target": "videos",
+        "widgets": [
+            {
+                "label": "Nemr\u00e9g hozz\u00e1adott filmek",
+                "icon": "special://home/addons/plugin.video.jellynas/resources/icon.png",
+                "path": "plugin://plugin.video.jellynas/?mode=movies",
+                "target": "videos",
+                "submenu": [],
+                "widgets": [],
+                "disabled": "",
+                "guid": "guid-7c40e506"
+            }
+        ],
+        "guid": "guid-488ad32f",
+        "spotlight_label": "None",
+        "spotlight_path": "",
+        "spotlight_icon": "special://skin/extras/icons/watched-hide.png",
+        "spotlight_target": ""
+    },
+    {
+        "label": "\u00d6sszes sorozat",
+        "icon": "special://skin/extras/icons/tv.png",
+        "path": "plugin://plugin.video.jellynas/?mode=allseries",
+        "target": "videos",
+        "widgets": [
+            {
+                "label": "$LOCALIZE[31403]",
+                "path": "library://video/tvshows/inprogressshows.xml",
+                "widget_style": "Landscape",
+                "target": "videos",
+                "guid": "guid-dd2d29ef"
+            },
+            {
+                "label": "$LOCALIZE[31407]",
+                "path": "special://skin/extras/playlists/TopRatedTvShows.xsp",
+                "widget_style": "Landscape",
+                "target": "videos",
+                "guid": "guid-1aae7d6c"
+            },
+            {
+                "label": "$LOCALIZE[31397]",
+                "path": "special://skin/extras/playlists/RecentTvShows.xsp",
+                "widget_style": "Landscape",
+                "target": "videos",
+                "guid": "guid-c421fc46"
+            },
+            {
+                "label": "$LOCALIZE[31409]",
+                "path": "special://skin/extras/playlists/RandomTvShows.xsp",
+                "widget_style": "Landscape",
+                "target": "videos",
+                "guid": "guid-db154daf"
+            }
+        ],
+        "guid": "guid-0a9df9a5",
+        "spotlight_label": "None",
+        "spotlight_path": "",
+        "spotlight_icon": "special://skin/extras/icons/watched-hide.png",
+        "spotlight_target": ""
+    },
+    {
+        "label": "Katal\u00f3gus",
+        "icon": "special://skin/extras/icons/binoculars.png",
+        "path": "plugin://plugin.video.jellynas/?mode=catalog",
+        "target": "videos",
+        "widgets": [
+            {
+                "label": "Felkapott",
+                "path": "plugin://plugin.video.jellynas/?mode=catlist&list=trending",
+                "widget_style": "Landscape",
+                "target": "videos",
+                "guid": "guid-f5d496d2",
+                "icon": "special://home/addons/plugin.video.jellynas/resources/icon.png"
+            },
+            {
+                "label": "N\u00e9pszer\u0171 filmek",
+                "path": "plugin://plugin.video.jellynas/?mode=catlist&list=movies",
+                "widget_style": "Landscape",
+                "target": "videos",
+                "guid": "guid-64e9b01c",
+                "icon": "special://home/addons/plugin.video.jellynas/resources/icon.png"
+            },
+            {
+                "label": "Hamarosan \u00e9rkez\u0151 filmek",
+                "path": "plugin://plugin.video.jellynas/?mode=catlist&list=movies/upcoming",
+                "icon": "special://home/addons/plugin.video.jellynas/resources/icon.png",
+                "target": "videos",
+                "guid": "guid-abac60a7"
+            },
+            {
+                "label": "N\u00e9pszer\u0171 sorozatok",
+                "path": "plugin://plugin.video.jellynas/?mode=catlist&list=tv",
+                "icon": "special://home/addons/plugin.video.jellynas/resources/icon.png",
+                "target": "videos",
+                "guid": "guid-4816aba3"
+            },
+            {
+                "label": "Hamarosan \u00e9rkez\u0151 sorozatok",
+                "path": "plugin://plugin.video.jellynas/?mode=catlist&list=tv/upcoming",
+                "icon": "special://home/addons/plugin.video.jellynas/resources/icon.png",
+                "target": "videos",
+                "guid": "guid-1b61aa70"
+            }
+        ],
+        "guid": "guid-19ada9cd",
+        "spotlight_label": "None",
+        "spotlight_path": "",
+        "spotlight_icon": "special://skin/extras/icons/watched-hide.png",
+        "spotlight_target": ""
+    }
+]

@@ -1,0 +1,25 @@
+<?xml version='1.0' encoding='utf-8'?>
+<keymap>
+  <global>
+    <keyboard>
+      <key id="61571" mod="longpress">contextmenu</key>
+      <key id="61453" mod="longpress">activatewindow(shutdownmenu)</key>
+    </keyboard>
+  </global>
+  <fullscreenlivetv>
+    <keyboard>
+      <key id="61571" mod="longpress">nextsubtitle</key>
+      <key id="61568" mod="longpress">subtitledelay</key>
+      <key id="61569" mod="longpress">audiodelay</key>
+      <key id="61453" mod="longpress">activatewindow(playerprocessinfo)</key>
+    </keyboard>
+  </fullscreenlivetv>
+  <fullscreenvideo>
+    <keyboard>
+      <key id="61571" mod="longpress">nextsubtitle</key>
+      <key id="61568" mod="longpress">subtitledelay</key>
+      <key id="61569" mod="longpress">audiodelay</key>
+      <key id="61453" mod="longpress">activatewindow(playerprocessinfo)</key>
+    </keyboard>
+  </fullscreenvideo>
+</keymap>

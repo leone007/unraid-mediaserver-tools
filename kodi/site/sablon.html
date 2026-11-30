@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="hu">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>{{TITLE}} · leone007's JELLY</title>
+<meta name="description" content="{{LEAD_TEXT}}">
+<meta name="color-scheme" content="dark">
+<meta name="theme-color" content="#0d0a1a">
+<link rel="icon" type="image/png" href="favicon.png">
+<link rel="apple-touch-icon" href="logo_kicsi.png">
+<meta property="og:title" content="{{TITLE}}">
+<meta property="og:description" content="{{LEAD_TEXT}}">
+<meta property="og:image" content="https://kodi.leone007.net/logo_kicsi.png">
+<style>
+:root{--bg:#0d0a1a;--fg:#ece9f5;--mut:#a39fb8;--line:#2a2440;--panel:#151126;--panel2:#1c1733;--cyan:#22c8f0;--pink:#ff3fb4;--amber:#e3b341;
+--f:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;--mono:ui-monospace,SFMono-Regular,Consolas,monospace}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:radial-gradient(120% 900px at 50% 0,#24113f 0,var(--bg) 70%) no-repeat var(--bg);color:var(--fg);font:16px/1.55 var(--f)}
+.wrap{max-width:760px;margin:0 auto;padding:24px max(16px,env(safe-area-inset-right)) 48px max(16px,env(safe-area-inset-left))}
+header{display:grid;justify-items:center;text-align:center;gap:10px;margin-bottom:22px}
+header img{width:min(200px,52vw);height:auto;filter:drop-shadow(0 0 24px rgba(255,63,180,.35))}
+h1{margin:4px 0 0;font-size:clamp(24px,6vw,32px);line-height:1.2;letter-spacing:.01em}
+.lead{color:var(--mut);margin:0;max-width:58ch}
+.lead p{margin:0 0 6px}
+.src{display:flex;align-items:center;gap:8px;flex-wrap:wrap;justify-content:center;margin-top:6px;padding:10px 12px;border:1px solid var(--line);background:var(--panel);border-radius:8px;max-width:100%}
+.src span{color:var(--mut);font-size:14px}
+code{font-family:var(--mono);font-size:.9em;background:#0b0816;border:1px solid var(--line);border-radius:4px;padding:1px 6px;overflow-wrap:anywhere}
+.cp{font:600 13px var(--f);color:#06121a;background:var(--cyan);border:0;border-radius:4px;padding:3px 9px;margin-left:6px;cursor:pointer;vertical-align:1px}
+.cp:focus-visible,summary:focus-visible{outline:2px solid var(--pink);outline-offset:2px}
+.cp.ok{background:#3fb950}
+main{display:grid;gap:10px}
+.note{margin:0;padding:10px 14px;border-left:4px solid var(--amber);background:rgba(227,179,65,.08);color:#f0dca8}
+.note p{margin:0}
+details{border:1px solid var(--line);background:var(--panel);border-radius:8px}
+details[open]{background:var(--panel2)}
+summary{list-style:none;cursor:pointer;padding:13px 14px;font-weight:650;display:flex;gap:10px;align-items:baseline;-webkit-tap-highlight-color:transparent}
+summary::-webkit-details-marker{display:none}
+summary .n{color:var(--cyan);min-width:1.3em;font-variant-numeric:tabular-nums}
+summary::after{content:"▸";margin-left:auto;color:var(--mut)}
+details[open] summary::after{content:"▾"}
+.tx{padding:0 16px 14px 16px}
+.tx>:first-child{margin-top:0}
+.tx p,.tx li{margin:6px 0}
+.tx ol,.tx ul{padding-left:22px;margin:6px 0}
+.tx img{max-width:100%;height:auto;border-radius:6px;border:1px solid var(--line);display:block;margin:8px 0}
+.tx blockquote{margin:8px 0;padding:8px 12px;border-left:4px solid var(--amber);background:rgba(227,179,65,.08);color:#f0dca8}
+.tx blockquote p{margin:0}
+.tx strong{color:#fff}
+.tx a,footer a{color:var(--cyan)}
+.tx table{border-collapse:collapse;width:100%;font-size:14px}
+.tx th,.tx td{border:1px solid var(--line);padding:5px 8px;text-align:left}
+footer{margin-top:22px;color:var(--mut);font-size:13px;text-align:center}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+<img src="logo.webp" width="640" height="640" alt="leone007's JELLY">
+<h1>{{TITLE}}</h1>
+<div class="lead">{{LEAD}}</div>
+<div class="src"><span>A Kodi forrás címe:</span> <code>https://kodi.leone007.net/kodi/</code></div>
+</header>
+<main>
+{{BODY}}
+</main>
+<footer>Frissítve: {{DATE}} · A zipek mindig a legfrissebbek · Kodi 21.3 Omega</footer>
+</div>
+<script>
+(function(){
+  var re=/^(https?:\/\/|kodi\.leone007\.net)/;
+  document.querySelectorAll('code').forEach(function(c){
+    var t=c.textContent.trim(); if(!re.test(t)) return;
+    var b=document.createElement('button'); b.type='button'; b.className='cp'; b.textContent='Másolás';
+    b.addEventListener('click',function(e){
+      e.preventDefault();
+      var done=function(){b.textContent='Másolva';b.classList.add('ok');setTimeout(function(){b.textContent='Másolás';b.classList.remove('ok');},1500);};
+      var sel=function(){var r=document.createRange();r.selectNodeContents(c);var s=getSelection();s.removeAllRanges();s.addRange(r);};
+      try{navigator.clipboard.writeText(t).then(done,sel);}catch(x){sel();}
+    });
+    c.insertAdjacentElement('afterend',b);
+  });
+  // open the step named in the address (#lepes-3) or nothing
+  var h=location.hash&&document.getElementById(location.hash.slice(1)); if(h&&h.tagName==='DETAILS') h.open=true;
+})();
+</script>
+</body>
+</html>
