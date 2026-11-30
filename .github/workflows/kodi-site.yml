@@ -1,0 +1,44 @@
+# Builds kodi.leone007.net (item 205) from kodi/site/ and publishes it to GitHub Pages.
+# Runs when the guide (kodi/site/utmutato.md), the site sources, the build script or the
+# repository.jellynas zip change, every Monday (fresh upstream repository zips) and by hand.
+name: kodi-site
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'kodi/site/**'
+      - 'tools/kodi_site_build.py'
+      - 'dist/kodi/repository.jellynas.zip'
+      - '.github/workflows/kodi-site.yml'
+  schedule:
+    - cron: '17 5 * * 1'
+  workflow_dispatch:
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+concurrency:
+  group: pages
+  cancel-in-progress: true
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install markdown==3.7
+      - run: python3 tools/kodi_site_build.py --out _site
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.d.outputs.page_url }}
+    steps:
+      - id: d
+        uses: actions/deploy-pages@v4
