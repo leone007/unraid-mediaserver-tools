@@ -420,7 +420,7 @@ Streambox Hungarian descriptions (item 147, 2026.10.14zy): hu_lib.php / hu_run.p
 
 ## Kodi telepítőoldal (kodi.leone007.net, item 205)
 - Kodi's HTTP source keeps only `<a>` links whose text equals the href (Apache sort links are dropped by that rule), folders with a trailing slash; GitHub Pages has no autoindex, so `tools/kodi_site_build.py` writes a plain index.html per folder. Kodi adds its own `..`, do not list `../`.
-- A Kodi zip installs only when its top folder equals the add-on id: GitHub "master" zips (`script.keymapedit-master/`) are not usable as they are.
+- A GitHub "master" zip (top folder `script.keymapedit-master/`) installs fine in Kodi (owner used it on Xiaomi, Fire TV, Shield); I wrongly claimed it would not, untested. Do not state install behaviour you have not seen. The same gen.xml works on Xiaomi, Fire TV and Shield remotes (owner, 2026-11-30).
 - The fine-grained PAT in ~/.gh_token could push code and releases but not `.github/workflows/*` (needs the Workflows permission) and could not enable Pages (Pages permission): ask the owner to extend the token, do not work around it.
 - Python-Markdown needs 4-space nested lists, GitHub accepts 2-3: the build normalises, so the owner's edits on github.com render the same.
 - Settings copied from the owner's Mac carry absolute paths with his macOS user name (`image://%2fUsers%2f...`): the build refuses such paths; rewrite to `special://home/addons/...`.

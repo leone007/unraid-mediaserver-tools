@@ -59,6 +59,7 @@ Bővítmények › **Telepítés ZIP-fájlból** › **JELLYNAS**:
 2. `repository.kontell.zip`
 3. `repository.jellynas.zip`
 4. `script.service.ignoreforcedsubtitles.zip`
+5. `script.keymapedit.zip` – nem kötelező, csak tartaléknak (lásd a 6. lépés végét)
 
 Mindegyik után várd meg a jobb felső „telepítve” értesítést.
 
@@ -89,6 +90,10 @@ Bővítmények › **Telepítés tárolóból** › JELLYNAS repository:
 Gyengébb eszközön (pl. Fire TV Stick) a menüszerkesztőben kapcsold ki az **Összes film** és **Összes sorozat** pontot.
 
 **Hosszú nyomások:** jobb = helyi menü, középső = kikapcsolás menü; lejátszás közben jobb = következő felirat, fel = felirat késleltetése, le = hang késleltetése, középső = lejátszási infó.
+
+Ha a hosszú nyomások nem működnek (más gombkódú távirányító): Bővítmények › Programok › **Keymap Edit**, és ott kézzel kiosztod ugyanezeket.
+
+> A Keymap Edit mentéskor felülírja a bemásolt gombkiosztást. Ha a hosszú nyomások működnek, ne ments benne semmit.
 
 ## 7 · Rotten Tomatoes értékelés (nem kötelező)
 

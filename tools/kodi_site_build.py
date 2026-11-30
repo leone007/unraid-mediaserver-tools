@@ -187,6 +187,17 @@ def main():
     vers = {'repository.jellynas.zip': check_zip(jz, 'repository.jellynas')}
     (kodi / 'repository.jellynas.zip').write_bytes(jz)
     vers.update(upstream_zips(kodi, a.offline))
+    # pinned zips kept in the repo (kodi/site/zip), copied byte for byte; a GitHub master zip has
+    # '<id>-master/' as its top folder, which Kodi accepts (owner's devices), so only the id is checked
+    for zp in sorted((SITE / 'zip').glob('*.zip')):
+        z = zipfile.ZipFile(zp)
+        tops = {n.split('/')[0] for n in z.namelist()}
+        xml = z.read(tops.pop() + '/addon.xml').decode('utf-8', 'replace') if len(tops) == 1 else ''
+        m = re.search(r'<addon\b[^>]*\bid="([^"]+)"[^>]*\bversion="([^"]+)"', xml, re.S)
+        if not m or not zp.name.startswith(m.group(1)):
+            sys.exit(f'bad pinned zip {zp.name}')
+        shutil.copy2(zp, kodi / zp.name)
+        vers[zp.name] = m.group(2)
     shutil.copytree(SITE / 'kodi-beall', kodi / 'kodi-beall')
     for p in (kodi / 'kodi-beall').rglob('*'):
         if p.is_file() and PERSONAL.search(p.read_text(encoding='utf-8', errors='replace')):

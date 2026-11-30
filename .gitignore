@@ -17,3 +17,4 @@ _local_old/
 !dist/kodi/*.zip
 !dist/kodi/*/*.zip
 _site/
+!kodi/site/zip/*.zip
