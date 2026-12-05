@@ -324,8 +324,8 @@ function nf_card_movie($cfg, $m, $preview = false) {
             nf_field(nf_t('Szereplők', 'Cast'), nf_cast($m), false),
         ],
         'poster'   => nf_image($cfg, $id, 'Primary', 400),
-        'backdrop' => !empty($m['BackdropImageTags']) ? nf_imdb_badge(nf_image($cfg, $id, 'Backdrop', 1280), nf_imdb($cfg, $id)) : null,
-        'emo'      => nf_imdb_emo($cfg, nf_imdb($cfg, $id)),
+        'backdrop' => !empty($m['BackdropImageTags']) ? nf_imdb_badge(nf_image($cfg, $id, 'Backdrop', 1280), nf_imdb($cfg, $id, nf_tt($m))) : null,
+        'emo'      => nf_imdb_emo($cfg, nf_imdb($cfg, $id, nf_tt($m))),
     ]);
 }
 
@@ -400,8 +400,8 @@ function nf_card_season($cfg, $series, $season, $eps, $preview = false) {
             nf_field(nf_t('Szereplők', 'Cast'), nf_cast($series), false),
         ],
         'poster'   => $posterId !== '' ? nf_image($cfg, $posterId, 'Primary', 400) : null,
-        'backdrop' => ($sid !== '' && !empty($series['BackdropImageTags'])) ? nf_imdb_badge(nf_image($cfg, $sid, 'Backdrop', 1280), nf_imdb($cfg, $sid)) : null,
-        'emo'      => nf_imdb_emo($cfg, nf_imdb($cfg, $sid)),
+        'backdrop' => ($sid !== '' && !empty($series['BackdropImageTags'])) ? nf_imdb_badge(nf_image($cfg, $sid, 'Backdrop', 1280), nf_imdb($cfg, $sid, nf_tt($series))) : null,
+        'emo'      => nf_imdb_emo($cfg, nf_imdb($cfg, $sid, nf_tt($series))),
     ]);
 }
 
@@ -434,7 +434,29 @@ function nf_res_short($item) {
 // ---- IMDb (item 206) -----------------------------------------------------------------------------
 // The rating comes from imdb.json, which the Jellyfin extras write next to week.js (jx_lib.php: Jellyfin id -> [rating x 10,
 // votes, tt id], from IMDb's public daily file). Off when the extras are off or the folder is not set: then no IMDb anywhere.
-function nf_imdb($cfg, $id) {
+// A new title is not in imdb.json yet (its id list is refreshed every 30 minutes, the card goes out about 5 minutes after the
+// title arrives): then the rating is read from IMDb's daily file by the title's own IMDb id (ProviderIds), $tt.
+function nf_imdb_tt($tt) {
+    static $cache = [];
+    if (!preg_match('/^tt\d{5,10}$/', (string)$tt)) { return 0; }
+    if (array_key_exists($tt, $cache)) { return $cache[$tt]; }
+    $cache[$tt] = 0;
+    $fh = @gzopen((getenv('SB_JX_TMP') ?: '/tmp') . '/streambox_imdb_ratings.tsv.gz', 'r');
+    if (!$fh) { return 0; }
+    $pre = $tt . "\t";
+    while (($l = gzgets($fh, 256)) !== false) {
+        if (strncmp($l, $pre, strlen($pre)) !== 0) { continue; }
+        $f = explode("\t", rtrim($l, "\r\n"));
+        if (count($f) >= 2 && is_numeric($f[1])) { $cache[$tt] = (int)round((float)$f[1] * 10); }
+        break;
+    }
+    gzclose($fh);
+    return $cache[$tt];
+}
+
+function nf_tt($item) { $p = (array)($item['ProviderIds'] ?? []); return (string)($p['Imdb'] ?? ($p['IMDB'] ?? '')); }
+
+function nf_imdb($cfg, $id, $tt = '') {
     static $r = null;
     if ($r === null) {
         $r = [];
@@ -446,7 +468,9 @@ function nf_imdb($cfg, $id) {
         }
     }
     $x = $r[(string)$id] ?? null;
-    return (is_array($x) && (int)($x[0] ?? 0) > 0) ? (int)$x[0] : 0;   // rating x 10, 0 = none
+    if (is_array($x) && (int)($x[0] ?? 0) > 0) { return (int)$x[0]; }   // rating x 10
+    // not (yet) in imdb.json: by the IMDb id, only while the IMDb part of the extras is on
+    return (string)($cfg['jx_on'] ?? '1') === '1' ? nf_imdb_tt($tt) : 0;
 }
 
 // The owner's IMDb emojis on his Discord server, setting dc_imdb: "imdb:123,imdb51:456,..." (name:id)
@@ -472,8 +496,8 @@ function nf_imdb_emo($cfg, $r10) {
 }
 
 // The weekly list: the emojis, or plain "IMDb 7,8" when the emojis are not set up
-function nf_imdb_txt($cfg, $id) {
-    $r10 = nf_imdb($cfg, $id);
+function nf_imdb_txt($cfg, $id, $tt = '') {
+    $r10 = nf_imdb($cfg, $id, $tt);
     if ($r10 <= 0) { return ''; }
     $e = nf_imdb_emo($cfg, $r10);
     return $e !== '' ? $e : 'IMDb ' . number_format($r10 / 10, 1, nf_dec(), '');
@@ -552,7 +576,7 @@ function nf_weekly($cfg, $from, $now, $preview = false) {
         if (nf_ts($m['DateCreated'] ?? '') < $from) { continue; }
         $line = nf_title_link($cfg, $m['Name'] ?? '?', (string)($m['Id'] ?? ''));
         if (!empty($m['ProductionYear'])) { $line .= ' (' . (int)$m['ProductionYear'] . ')'; }
-        $bits = array_filter([nf_runtime($m['RunTimeTicks'] ?? 0), nf_res_short($m), nf_genres($m['Genres'] ?? [], 3), nf_imdb_txt($cfg, (string)($m['Id'] ?? ''))]);
+        $bits = array_filter([nf_runtime($m['RunTimeTicks'] ?? 0), nf_res_short($m), nf_genres($m['Genres'] ?? [], 3), nf_imdb_txt($cfg, (string)($m['Id'] ?? ''), nf_tt($m))]);
         $mlines[] = $line . ($bits ? ' · ' . implode(' · ', $bits) : '');
     }
 
@@ -575,7 +599,7 @@ function nf_weekly($cfg, $from, $now, $preview = false) {
         $line = nf_title_link($cfg, $ser['Name'] ?? $g['name'], $g['sid']);
         if (!empty($ser['ProductionYear'])) { $line .= ' (' . (int)$ser['ProductionYear'] . ')'; }
         $line .= ' · ' . ($sn === 0 ? nf_t('különlegességek', 'specials') : nf_t($sn . '. évad', 'season ' . $sn)) . ' · ' . count($g['eps']) . nf_t(' új epizód (', count($g['eps']) === 1 ? ' new episode (' : ' new episodes (') . nf_ep_range($g['eps']) . ')';
-        $bits = array_filter([nf_genres($ser['Genres'] ?? [], 3), nf_imdb_txt($cfg, $g['sid'])]);
+        $bits = array_filter([nf_genres($ser['Genres'] ?? [], 3), nf_imdb_txt($cfg, $g['sid'], nf_tt($ser))]);
         $slines[] = $line . ($bits ? ' · ' . implode(' · ', $bits) : '');
     }
 
