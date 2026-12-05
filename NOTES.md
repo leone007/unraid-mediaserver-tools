@@ -425,3 +425,9 @@ Streambox Hungarian descriptions (item 147, 2026.10.14zy): hu_lib.php / hu_run.p
 - Python-Markdown needs 4-space nested lists, GitHub accepts 2-3: the build normalises, so the owner's edits on github.com render the same.
 - Settings copied from the owner's Mac carry absolute paths with his macOS user name (`image://%2fUsers%2f...`): the build refuses such paths; rewrite to `special://home/addons/...`.
 - Order in the Kodi file manager (owner, 2026-11-30): copy `keymaps/gen.xml` LAST. Kodi's default long press of the centre button opens the context menu (Copy); gen.xml maps it to the shutdown menu and the context menu to a long right, and it takes effect after a Kodi restart.
+
+## Streambox IMDb on Discord (2026-12-05, item 206, 2026.10.21)
+- Discord shows custom emojis only in the embed description and fields, not in author or title (and never a text colour): with an IMDb rating and the emojis set, nf_build moves "**Új film** <:imdb:id><:imdbNN:id>" and the title (bold link) into the description and drops author, title and url. Without emojis or rating the card is unchanged.
+- Emojis are fixed squares: a "7," + "8" split always leaves a gap, so there is one emoji per value 5,1..8,9 (imdb51..imdb89) plus the logo = 40 (free server limit 50). Outside the range: logo + bold text. IDs come from the owner pasting a message where he typed `\:imdb: \:imdb51: ...` (Discord sends the raw `<:name:id>` codes); save.php keeps name:id pairs in `dc_imdb`.
+- The backdrop badge is drawn with GD from pre-rendered glyph PNGs (streambox/nf_imdb_glyphs.php, tools/streambox_imdb_assets.php): the server's PHP FreeType support is unknown, so no imagettftext on the server.
+- Rating source: imdb.json of the Jellyfin extras (jx_lib.php); extras off or no web folder = no IMDb.
