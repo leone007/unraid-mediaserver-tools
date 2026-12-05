@@ -18,7 +18,7 @@ $sb = [
   'streams_max' => '8', 'added_rows' => '5', 'show_load' => '1',
   'socket_host' => '', 'socket_id' => '0',
   'notify' => '0', 'dc_movies' => '', 'dc_series' => '', 'notify_settle' => '5', 'notify_wait' => '30',
-  'weekly' => '0', 'dc_weekly' => '', 'weekly_day' => '5', 'weekly_hour' => '18', 'dc_hu' => '',
+  'weekly' => '0', 'dc_weekly' => '', 'weekly_day' => '5', 'weekly_hour' => '18', 'dc_hu' => '', 'dc_imdb' => '',
   'wk_show' => '1', 'wk_src' => 'seedbox', 'son_url' => '', 'son_key' => '', 'wk_delay' => 'series', 'wk_late' => '2', 'wk_dc' => '0', 'wk_web' => '1', 'wk_web_dir' => '/mnt/cache/docker/streambox/web', 'wk_web_view' => 'grid', 'jx_on' => '1', 'jx_badge' => 'title',
   'hu_on' => '1', 'hu_mode' => 'suggest', 'hu_ov' => '1', 'hu_ti' => '1', 'hu_mv' => '1', 'hu_wait' => '12', 'hu_lim' => '30',
 ];
@@ -295,6 +295,12 @@ if (!function_exists('sb_auto')) {
 
 <dt><?=$sbs_t('set.dc_hu')?></dt>
 <dd><input type="password" name="dc_hu" autocomplete="new-password" placeholder="<?=$sb['dc_hu'] !== '' ? $sbs_T('set.saved_keep') : 'https://discord.com/api/webhooks/...'?>" value=""> <span class="uset-hint"><?=$sbs_t('set.dc_hu_hint')?></span></dd>
+
+<?php $sb_imn = (string)$sb['dc_imdb'] === '' ? 0 : count(explode(',', (string)$sb['dc_imdb'])); ?>
+<dt><?=$sbs_t('set.dc_imdb')?></dt>
+<dd><textarea name="dc_imdb" rows="2" style="width:60ch" placeholder="<?=$sb_imn ? $sbs_t('set.dc_imdb_saved', ['n' => $sb_imn]) : '<:imdb:…><:imdb51:…>…'?>"></textarea>
+<span class="uset-hint"><?=$sbs_T('set.dc_imdb_hint', ['zip' => '<a href="https://github.com/leone007/unraid-mediaserver-tools/raw/main/dist/streambox_imdb_emoji.zip" target="_blank" rel="noopener">streambox_imdb_emoji.zip</a>'])?></span>
+<input type="text" readonly onclick="this.select()" style="width:100%;font-family:monospace;font-size:11px" value="\:imdb: \:imdb51: \:imdb52: \:imdb53: \:imdb54: \:imdb55: \:imdb56: \:imdb57: \:imdb58: \:imdb59: \:imdb60: \:imdb61: \:imdb62: \:imdb63: \:imdb64: \:imdb65: \:imdb66: \:imdb67: \:imdb68: \:imdb69: \:imdb70: \:imdb71: \:imdb72: \:imdb73: \:imdb74: \:imdb75: \:imdb76: \:imdb77: \:imdb78: \:imdb79: \:imdb80: \:imdb81: \:imdb82: \:imdb83: \:imdb84: \:imdb85: \:imdb86: \:imdb87: \:imdb88: \:imdb89:"></dd>
 
 <dt><?=$sbs_t('set.weekly_when')?></dt>
 <dd>

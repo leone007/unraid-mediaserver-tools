@@ -70,6 +70,19 @@ if ($dcw !== '' && !preg_match($hookRe, $dcw)) { sb_out(false, ['error' => $sbx_
 $dch = sb_keep('dc_hu', $old);   // Hungarian descriptions: their own channel (the owner's private system channel)
 if ($dch !== '' && !preg_match($hookRe, $dch)) { sb_out(false, ['error' => $sbx_T('save.err_hook_hu')]); }
 
+// IMDb emojis (item 206): the pasted Discord message ("<:imdb:123><:imdb51:456>...") or the stored "name:id,..." form; empty keeps
+// the saved list, a single - removes it. Only the names imdb and imdb51 .. imdb89 are kept.
+$imIn = trim((string)($_POST['dc_imdb'] ?? ''));
+if ($imIn === '') { $dci = (string)($old['dc_imdb'] ?? ''); }
+elseif ($imIn === '-') { $dci = ''; }
+else {
+    preg_match_all('/(imdb(?:[5-8][0-9])?):(\d{15,25})/', $imIn, $mm, PREG_SET_ORDER);
+    $em = [];
+    foreach ($mm as $x) { $n = $x[1]; if ($n === 'imdb' || ((int)substr($n, 4) >= 51 && (int)substr($n, 4) <= 89)) { $em[$n] = $n . ':' . $x[2]; } }
+    if (!isset($em['imdb'])) { sb_out(false, ['error' => $sbx_T('save.err_imdb')]); }
+    $dci = implode(',', $em);
+}
+
 $sonKey = sb_keep('son_key', $old);
 if (!preg_match('/^[A-Za-z0-9]{0,64}$/', $sonKey)) { sb_out(false, ['error' => $sbx_T('save.err_son_key')]); }
 $sonUrl = rtrim(trim(str_replace(["\r", "\n", "\0", '"'], '', (string)($_POST['son_url'] ?? ''))), '/');
@@ -109,6 +122,7 @@ $new = [
     'weekly'        => sb_bool($_POST['weekly'] ?? '0'),
     'dc_weekly'     => $dcw,
     'dc_hu'         => $dch,
+    'dc_imdb'       => $dci,
     'weekly_day'    => (string)sb_int($_POST['weekly_day'] ?? 5, 0, 6, 5),
     'weekly_hour'   => (string)sb_int($_POST['weekly_hour'] ?? 18, 0, 23, 18),
     'wk_show'       => (string)sb_int($_POST['wk_show'] ?? 1, 0, 2, 1),
@@ -185,5 +199,5 @@ if ($shownSrv && !sb_write($nfile, json_encode((object)$map, JSON_UNESCAPED_UNIC
 if ($oldNotify !== '1' && $newNotify === '1') { @unlink($dir . '/notify_state.json'); }
 
 $shown = $new;
-unset($shown['jf_key'], $shown['em_key'], $shown['px_token'], $shown['son_key'], $shown['dc_movies'], $shown['dc_series'], $shown['dc_weekly'], $shown['dc_hu']);
+unset($shown['jf_key'], $shown['em_key'], $shown['px_token'], $shown['son_key'], $shown['dc_movies'], $shown['dc_series'], $shown['dc_weekly'], $shown['dc_hu'], $shown['dc_imdb']);
 sb_out(true, ['saved' => $shown, 'nicknames' => count($map)]);

@@ -1776,5 +1776,17 @@
  "subs.dc_over": {
   "one": "Emberi felirat egy Claude-fordításhoz, nézd meg a Subtitler oldalon: {list}",
   "other": "Emberi feliratok Claude-fordításokhoz ({n}), nézd meg a Subtitler oldalon: {list}"
+ },
+ "set.dc_imdb": {
+  "text": "IMDb-emojik:"
+ },
+ "set.dc_imdb_saved": {
+  "text": "{n} emoji elmentve: üresen hagyva marad, egyetlen - törli"
+ },
+ "set.dc_imdb_hint": {
+  "text": "Töltsd fel a {zip} 40 képét emojiként a Discord-szerveredre (Szerverbeállítások, Emoji; a fájlnév legyen az emoji neve), majd küldd el az alábbi sort a szerver bármelyik csatornájában: a Discord kódokká alakítja. Az elküldött üzenetet másold ebbe a mezőbe. Emojik nélkül a kártyák a régiek maradnak, a heti listában szövegként jelenik meg az IMDb. Az IMDb-értékhez a Jellyfin-kiegészítők IMDb része kell (bekapcsolva, beállított webmappával)."
+ },
+ "save.err_imdb": {
+  "text": "Az IMDb-emoji mezőben nincs imdb logó-emoji: másold be a Discord által küldött teljes üzenetet."
  }
 }

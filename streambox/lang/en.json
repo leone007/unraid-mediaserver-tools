@@ -2360,5 +2360,21 @@
   "one": "Human subtitle for a Claude translation, look at it on the Subtitler page: {list}",
   "other": "Human subtitles for Claude translations ({n}), look at them on the Subtitler page: {list}",
   "note": "Discord line; list = titles (translator in brackets)"
+ },
+ "set.dc_imdb": {
+  "text": "IMDb emojis:",
+  "note": "label of a setting (left column, ends with a colon). Custom Discord emojis that show the IMDb rating on the cards."
+ },
+ "set.dc_imdb_saved": {
+  "text": "{n} emojis saved: empty keeps them, a single - removes them",
+  "note": "placeholder of the IMDb emoji field when emojis are saved; {n} = how many."
+ },
+ "set.dc_imdb_hint": {
+  "text": "Upload the 40 pictures of {zip} as emojis on your Discord server (Server Settings, Emoji; keep the file names as emoji names), then send the line below in any channel of that server: Discord turns it into codes. Copy the sent message into this field. Without emojis the cards stay as they were; the weekly list shows IMDb as text. The IMDb rating needs the IMDb part of the Jellyfin extras (switched on, with the web folder set).",
+  "note": "hint under the IMDb emoji field; {zip} is a download link (HTML). Keep \"Server Settings, Emoji\" as Discord names the menu."
+ },
+ "save.err_imdb": {
+  "text": "The IMDb emoji field has no imdb logo emoji: paste the whole message Discord sent.",
+  "note": "error after saving the settings."
  }
 }

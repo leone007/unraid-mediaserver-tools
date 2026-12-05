@@ -15,6 +15,7 @@ function nf_cfg() {
         'jf_host' => '127.0.0.1', 'jf_port' => '8096', 'jf_key' => '', 'jf_url' => '',
         'notify' => '0', 'dc_movies' => '', 'dc_series' => '', 'notify_settle' => '5', 'notify_wait' => '30',
         'weekly' => '0', 'dc_weekly' => '', 'weekly_day' => '5', 'weekly_hour' => '18', 'dc_hu' => '',
+        'dc_imdb' => '', 'wk_web_dir' => '', 'jx_on' => '1',
     ];
     $f = '/boot/config/plugins/streambox/settings.cfg';
     if (is_file($f)) {
@@ -277,6 +278,13 @@ function nf_field($name, $value, $inline) {
 // ---- cards ------------------------------------------------------------------------------------
 function nf_build($cfg, $o) {
     $desc = '';
+    // with an IMDb rating and the emojis set up (item 206): the first line of the card is "**Új film** <imdb><7,8>" and the title a
+    // bold link under it, both in the description (Discord shows custom emojis only there, not in the author line or the title)
+    $emo = (string)($o['emo'] ?? '');
+    if ($emo !== '') {
+        $tl = nf_md(str_replace(['[', ']'], ['(', ')'], mb_substr($o['title'], 0, 200)));
+        $desc .= '**' . nf_md($o['author']) . '** ' . $emo . "\n" . ($o['url'] !== '' ? '**[' . $tl . '](' . $o['url'] . ')**' : '**' . $tl . '**') . "\n";
+    }
     if ($o['orig'] !== '') { $desc .= '*' . nf_md($o['orig']) . "*\n"; }
     if ($o['overview'] !== '') { $desc .= nf_md(nf_trunc($o['overview'], 280)) . "\n"; }
     if ($o['url'] !== '') { $desc .= "\n[" . nf_t('Megnyitás a Jellyfinben', 'Open in Jellyfin') . "](" . $o['url'] . ')'; }
@@ -290,8 +298,9 @@ function nf_build($cfg, $o) {
         'fields'      => array_values(array_filter($o['fields'])),
         'footer'      => ['text' => $host . ($info['Version'] !== '' ? ' · Jellyfin ' . $info['Version'] : '')],
     ];
+    if ($emo !== '') { unset($emb['author'], $emb['title']); }
     if ($o['ts'] > 0) { $emb['timestamp'] = gmdate('c', $o['ts']); }
-    if ($o['url'] !== '') { $emb['url'] = $o['url']; }
+    if ($o['url'] !== '' && $emo === '') { $emb['url'] = $o['url']; }   // the url belongs to the title, which the IMDb layout leaves out
     return ['payload' => ['username' => 'Streambox', 'embeds' => [$emb]], 'poster' => $o['poster'], 'backdrop' => $o['backdrop']];
 }
 
@@ -315,7 +324,8 @@ function nf_card_movie($cfg, $m, $preview = false) {
             nf_field(nf_t('Szereplők', 'Cast'), nf_cast($m), false),
         ],
         'poster'   => nf_image($cfg, $id, 'Primary', 400),
-        'backdrop' => !empty($m['BackdropImageTags']) ? nf_image($cfg, $id, 'Backdrop', 1280) : null,
+        'backdrop' => !empty($m['BackdropImageTags']) ? nf_imdb_badge(nf_image($cfg, $id, 'Backdrop', 1280), nf_imdb($cfg, $id)) : null,
+        'emo'      => nf_imdb_emo($cfg, nf_imdb($cfg, $id)),
     ]);
 }
 
@@ -390,7 +400,8 @@ function nf_card_season($cfg, $series, $season, $eps, $preview = false) {
             nf_field(nf_t('Szereplők', 'Cast'), nf_cast($series), false),
         ],
         'poster'   => $posterId !== '' ? nf_image($cfg, $posterId, 'Primary', 400) : null,
-        'backdrop' => ($sid !== '' && !empty($series['BackdropImageTags'])) ? nf_image($cfg, $sid, 'Backdrop', 1280) : null,
+        'backdrop' => ($sid !== '' && !empty($series['BackdropImageTags'])) ? nf_imdb_badge(nf_image($cfg, $sid, 'Backdrop', 1280), nf_imdb($cfg, $sid)) : null,
+        'emo'      => nf_imdb_emo($cfg, nf_imdb($cfg, $sid)),
     ]);
 }
 
@@ -420,9 +431,97 @@ function nf_res_short($item) {
     return implode(' ', $out);
 }
 
-function nf_stars($item) {
-    $r = (float)($item['CommunityRating'] ?? 0);
-    return $r > 0 ? '★ ' . number_format($r, 1, nf_dec(), '') : '';
+// ---- IMDb (item 206) -----------------------------------------------------------------------------
+// The rating comes from imdb.json, which the Jellyfin extras write next to week.js (jx_lib.php: Jellyfin id -> [rating x 10,
+// votes, tt id], from IMDb's public daily file). Off when the extras are off or the folder is not set: then no IMDb anywhere.
+function nf_imdb($cfg, $id) {
+    static $r = null;
+    if ($r === null) {
+        $r = [];
+        $dir = rtrim(trim((string)($cfg['wk_web_dir'] ?? '')), '/');
+        $f = $dir . '/imdb.json';
+        if ($dir !== '' && (string)($cfg['jx_on'] ?? '1') === '1' && is_file($f)) {
+            $j = json_decode((string)@file_get_contents($f), true);
+            if (is_array($j['r'] ?? null)) { $r = $j['r']; }
+        }
+    }
+    $x = $r[(string)$id] ?? null;
+    return (is_array($x) && (int)($x[0] ?? 0) > 0) ? (int)$x[0] : 0;   // rating x 10, 0 = none
+}
+
+// The owner's IMDb emojis on his Discord server, setting dc_imdb: "imdb:123,imdb51:456,..." (name:id)
+function nf_imdb_emojis($cfg) {
+    static $m = null;
+    if ($m === null) {
+        $m = [];
+        foreach (explode(',', (string)($cfg['dc_imdb'] ?? '')) as $p) {
+            if (preg_match('/^(imdb(?:[5-8][0-9])?):(\d{15,25})$/', trim($p), $x)) { $m[$x[1]] = $x[2]; }
+        }
+    }
+    return $m;
+}
+
+// "<:imdb:id><:imdb78:id>" for 5,1 .. 8,9, else "<:imdb:id> **9,2**"; '' when the logo emoji is not set or there is no rating
+function nf_imdb_emo($cfg, $r10) {
+    $m = nf_imdb_emojis($cfg);
+    if ($r10 <= 0 || !isset($m['imdb'])) { return ''; }
+    $logo = '<:imdb:' . $m['imdb'] . '>';
+    $k = 'imdb' . $r10;
+    if ($r10 >= 51 && $r10 <= 89 && isset($m[$k])) { return $logo . '<:' . $k . ':' . $m[$k] . '>'; }
+    return $logo . ' **' . number_format($r10 / 10, 1, nf_dec(), '') . '**';
+}
+
+// The weekly list: the emojis, or plain "IMDb 7,8" when the emojis are not set up
+function nf_imdb_txt($cfg, $id) {
+    $r10 = nf_imdb($cfg, $id);
+    if ($r10 <= 0) { return ''; }
+    $e = nf_imdb_emo($cfg, $r10);
+    return $e !== '' ? $e : 'IMDb ' . number_format($r10 / 10, 1, nf_dec(), '');
+}
+
+// The badge in the top-left corner of the backdrop (JPEG in, JPEG out): yellow "IMDb", then the value in white on a dark pill.
+// Drawn from pre-rendered glyphs (nf_imdb_glyphs.php), so only GD is needed; any failure returns the picture unchanged.
+function nf_imdb_badge($jpg, $r10) {
+    if ($jpg === null || $r10 <= 0 || !function_exists('imagecreatefromstring') || !function_exists('imagejpeg')) { return $jpg; }
+    $G = @include __DIR__ . '/nf_imdb_glyphs.php';
+    $src = @imagecreatefromstring($jpg);
+    if (!is_array($G) || !$src) { return $jpg; }
+    $w = imagesx($src); $h = imagesy($src);
+    $im = imagecreatetruecolor($w, $h);
+    imagecopy($im, $src, 0, 0, 0, 0, $w, $h);
+    imagealphablending($im, true);
+    $k = 1.4 * $w / 1280 / $G['u'];                    // glyphs are drawn for a 1280 px picture
+    $u = 1.4 * $w / 1280;
+    $H = (int)round(54 * $u); $pad = (int)round(28 * $u); $r = max(1, (int)round(7 * $u));
+    $num = number_format($r10 / 10, 1, nf_dec(), '');
+    $gw = function ($t) use ($G, $k) { $s = 0; foreach (preg_split('//u', $t, -1, PREG_SPLIT_NO_EMPTY) as $c) { $s += (int)round(($G['g'][$c][0] ?? 0) * $k); } return $s; };
+    $logoW = (int)round($G['g']['IMDb'][0] * $k);
+    $yw = (int)round(18 * $u) + $logoW;
+    $tot = $yw + (int)round(16 * $u) + $gw($num) + (int)round(16 * $u);
+    $x = $pad; $y = $pad;
+    $rr = function ($x1, $y1, $x2, $y2, $col) use ($im, $r) {
+        imagefilledrectangle($im, $x1 + $r, $y1, $x2 - $r, $y2, $col);
+        imagefilledrectangle($im, $x1, $y1 + $r, $x2, $y2 - $r, $col);
+        foreach ([[$x1 + $r, $y1 + $r], [$x2 - $r, $y1 + $r], [$x1 + $r, $y2 - $r], [$x2 - $r, $y2 - $r]] as $c) { imagefilledellipse($im, $c[0], $c[1], 2 * $r, 2 * $r, $col); }
+    };
+    $rr($x, $y, $x + $tot, $y + $H, imagecolorallocatealpha($im, 12, 12, 12, 30));
+    $yel = imagecolorallocate($im, 245, 197, 24);
+    $rr($x, $y, $x + $yw, $y + $H, $yel);
+    imagefilledrectangle($im, $x + $yw - $r, $y, $x + $yw, $y + $H, $yel);
+    $lh = (int)round($G['lh'] * $k);
+    $top = $y + (int)round(($H - $lh) / 2);
+    $put = function ($c, $px) use ($im, $G, $k, $lh, $top) {
+        $g = @imagecreatefromstring(base64_decode($G['g'][$c][1]));
+        if (!$g) { return 0; }
+        $gw = (int)round($G['g'][$c][0] * $k);
+        imagecopyresampled($im, $g, $px, $top, 0, 0, $gw, $lh, imagesx($g), imagesy($g));
+        return $gw;
+    };
+    $put('IMDb', $x + (int)round(9 * $u));
+    $px = $x + $yw + (int)round(16 * $u);
+    foreach (preg_split('//u', $num, -1, PREG_SPLIT_NO_EMPTY) as $c) { $px += $put($c, $px); }
+    ob_start(); imagejpeg($im, null, 90); $out = ob_get_clean();
+    return strlen($out) > 500 ? $out : $jpg;
 }
 
 function nf_title_link($cfg, $name, $id) {
@@ -453,7 +552,7 @@ function nf_weekly($cfg, $from, $now, $preview = false) {
         if (nf_ts($m['DateCreated'] ?? '') < $from) { continue; }
         $line = nf_title_link($cfg, $m['Name'] ?? '?', (string)($m['Id'] ?? ''));
         if (!empty($m['ProductionYear'])) { $line .= ' (' . (int)$m['ProductionYear'] . ')'; }
-        $bits = array_filter([nf_runtime($m['RunTimeTicks'] ?? 0), nf_res_short($m), nf_genres($m['Genres'] ?? [], 3), nf_stars($m)]);
+        $bits = array_filter([nf_runtime($m['RunTimeTicks'] ?? 0), nf_res_short($m), nf_genres($m['Genres'] ?? [], 3), nf_imdb_txt($cfg, (string)($m['Id'] ?? ''))]);
         $mlines[] = $line . ($bits ? ' · ' . implode(' · ', $bits) : '');
     }
 
@@ -476,7 +575,7 @@ function nf_weekly($cfg, $from, $now, $preview = false) {
         $line = nf_title_link($cfg, $ser['Name'] ?? $g['name'], $g['sid']);
         if (!empty($ser['ProductionYear'])) { $line .= ' (' . (int)$ser['ProductionYear'] . ')'; }
         $line .= ' · ' . ($sn === 0 ? nf_t('különlegességek', 'specials') : nf_t($sn . '. évad', 'season ' . $sn)) . ' · ' . count($g['eps']) . nf_t(' új epizód (', count($g['eps']) === 1 ? ' new episode (' : ' new episodes (') . nf_ep_range($g['eps']) . ')';
-        $bits = array_filter([nf_genres($ser['Genres'] ?? [], 3), nf_stars($ser)]);
+        $bits = array_filter([nf_genres($ser['Genres'] ?? [], 3), nf_imdb_txt($cfg, $g['sid'])]);
         $slines[] = $line . ($bits ? ' · ' . implode(' · ', $bits) : '');
     }
 

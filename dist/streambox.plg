@@ -3,7 +3,7 @@
 <!ENTITY name      "streambox">
 <!ENTITY author    "leone007">
 <!ENTITY title     "Streambox">
-<!ENTITY version   "2026.10.20">
+<!ENTITY version   "2026.10.21">
 <!ENTITY plugdir   "/usr/local/emhttp/plugins/&name;">
 <!ENTITY cfgdir    "/boot/config/plugins/&name;">
 ]>
@@ -17,6 +17,8 @@
 
 <CHANGES>
 ###&version;
+- Discord: IMDb rating on new movie and season cards - yellow IMDb emoji line in the card and a badge in the top-left corner of the backdrop; the weekly summary shows IMDb instead of the star rating (item 206). New setting IMDb emojis with the 40 emoji pictures
+###2026.10.20
 - Subtitler: when no human subtitle is found, Claude translates the English one (research on the plot and characters, the rules learned from professional Hungarian subtitles, a check and a fix round); at 95 percent quality it is copied in by itself as .hu.claude.srt, below it waits for your click; the search for a human subtitle goes on for 30 days and a find is offered next to it, never copied by itself (one Discord message at once); settings: by itself or on click, episodes a day, Opus or Sonnet. Items whose audio is already in the subtitle language (a Hungarian TV recording) are left out
 ###2026.10.19
 - New tool page Subtitler (Utilities): new movies and episodes without a subtitle in your language (Hungarian by default) get a human subtitle from feliratok.eu or OpenSubtitles, aligned to the video; at the auto score (95 percent) it is copied next to the video by itself, below it waits for your click, nothing is ever replaced; one Discord summary a day, errors at once. Needs the claude container with the hu-subsync skill
@@ -838,7 +840,7 @@ $sb = [
   'streams_max' => '8', 'added_rows' => '5', 'show_load' => '1',
   'socket_host' => '', 'socket_id' => '0',
   'notify' => '0', 'dc_movies' => '', 'dc_series' => '', 'notify_settle' => '5', 'notify_wait' => '30',
-  'weekly' => '0', 'dc_weekly' => '', 'weekly_day' => '5', 'weekly_hour' => '18', 'dc_hu' => '',
+  'weekly' => '0', 'dc_weekly' => '', 'weekly_day' => '5', 'weekly_hour' => '18', 'dc_hu' => '', 'dc_imdb' => '',
   'wk_show' => '1', 'wk_src' => 'seedbox', 'son_url' => '', 'son_key' => '', 'wk_delay' => 'series', 'wk_late' => '2', 'wk_dc' => '0', 'wk_web' => '1', 'wk_web_dir' => '/mnt/cache/docker/streambox/web', 'wk_web_view' => 'grid', 'jx_on' => '1', 'jx_badge' => 'title',
   'hu_on' => '1', 'hu_mode' => 'suggest', 'hu_ov' => '1', 'hu_ti' => '1', 'hu_mv' => '1', 'hu_wait' => '12', 'hu_lim' => '30',
 ];
@@ -1115,6 +1117,12 @@ if (!function_exists('sb_auto')) {
 
 <dt><?=$sbs_t('set.dc_hu')?></dt>
 <dd><input type="password" name="dc_hu" autocomplete="new-password" placeholder="<?=$sb['dc_hu'] !== '' ? $sbs_T('set.saved_keep') : 'https://discord.com/api/webhooks/...'?>" value=""> <span class="uset-hint"><?=$sbs_t('set.dc_hu_hint')?></span></dd>
+
+<?php $sb_imn = (string)$sb['dc_imdb'] === '' ? 0 : count(explode(',', (string)$sb['dc_imdb'])); ?>
+<dt><?=$sbs_t('set.dc_imdb')?></dt>
+<dd><textarea name="dc_imdb" rows="2" style="width:60ch" placeholder="<?=$sb_imn ? $sbs_t('set.dc_imdb_saved', ['n' => $sb_imn]) : '<:imdb:…><:imdb51:…>…'?>"></textarea>
+<span class="uset-hint"><?=$sbs_T('set.dc_imdb_hint', ['zip' => '<a href="https://github.com/leone007/unraid-mediaserver-tools/raw/main/dist/streambox_imdb_emoji.zip" target="_blank" rel="noopener">streambox_imdb_emoji.zip</a>'])?></span>
+<input type="text" readonly onclick="this.select()" style="width:100%;font-family:monospace;font-size:11px" value="\:imdb: \:imdb51: \:imdb52: \:imdb53: \:imdb54: \:imdb55: \:imdb56: \:imdb57: \:imdb58: \:imdb59: \:imdb60: \:imdb61: \:imdb62: \:imdb63: \:imdb64: \:imdb65: \:imdb66: \:imdb67: \:imdb68: \:imdb69: \:imdb70: \:imdb71: \:imdb72: \:imdb73: \:imdb74: \:imdb75: \:imdb76: \:imdb77: \:imdb78: \:imdb79: \:imdb80: \:imdb81: \:imdb82: \:imdb83: \:imdb84: \:imdb85: \:imdb86: \:imdb87: \:imdb88: \:imdb89:"></dd>
 
 <dt><?=$sbs_t('set.weekly_when')?></dt>
 <dd>
@@ -2154,6 +2162,19 @@ if ($dcw !== '' && !preg_match($hookRe, $dcw)) { sb_out(false, ['error' => $sbx_
 $dch = sb_keep('dc_hu', $old);   // Hungarian descriptions: their own channel (the owner's private system channel)
 if ($dch !== '' && !preg_match($hookRe, $dch)) { sb_out(false, ['error' => $sbx_T('save.err_hook_hu')]); }
 
+// IMDb emojis (item 206): the pasted Discord message ("<:imdb:123><:imdb51:456>...") or the stored "name:id,..." form; empty keeps
+// the saved list, a single - removes it. Only the names imdb and imdb51 .. imdb89 are kept.
+$imIn = trim((string)($_POST['dc_imdb'] ?? ''));
+if ($imIn === '') { $dci = (string)($old['dc_imdb'] ?? ''); }
+elseif ($imIn === '-') { $dci = ''; }
+else {
+    preg_match_all('/(imdb(?:[5-8][0-9])?):(\d{15,25})/', $imIn, $mm, PREG_SET_ORDER);
+    $em = [];
+    foreach ($mm as $x) { $n = $x[1]; if ($n === 'imdb' || ((int)substr($n, 4) >= 51 && (int)substr($n, 4) <= 89)) { $em[$n] = $n . ':' . $x[2]; } }
+    if (!isset($em['imdb'])) { sb_out(false, ['error' => $sbx_T('save.err_imdb')]); }
+    $dci = implode(',', $em);
+}
+
 $sonKey = sb_keep('son_key', $old);
 if (!preg_match('/^[A-Za-z0-9]{0,64}$/', $sonKey)) { sb_out(false, ['error' => $sbx_T('save.err_son_key')]); }
 $sonUrl = rtrim(trim(str_replace(["\r", "\n", "\0", '"'], '', (string)($_POST['son_url'] ?? ''))), '/');
@@ -2193,6 +2214,7 @@ $new = [
     'weekly'        => sb_bool($_POST['weekly'] ?? '0'),
     'dc_weekly'     => $dcw,
     'dc_hu'         => $dch,
+    'dc_imdb'       => $dci,
     'weekly_day'    => (string)sb_int($_POST['weekly_day'] ?? 5, 0, 6, 5),
     'weekly_hour'   => (string)sb_int($_POST['weekly_hour'] ?? 18, 0, 23, 18),
     'wk_show'       => (string)sb_int($_POST['wk_show'] ?? 1, 0, 2, 1),
@@ -2269,7 +2291,7 @@ if ($shownSrv && !sb_write($nfile, json_encode((object)$map, JSON_UNESCAPED_UNIC
 if ($oldNotify !== '1' && $newNotify === '1') { @unlink($dir . '/notify_state.json'); }
 
 $shown = $new;
-unset($shown['jf_key'], $shown['em_key'], $shown['px_token'], $shown['son_key'], $shown['dc_movies'], $shown['dc_series'], $shown['dc_weekly'], $shown['dc_hu']);
+unset($shown['jf_key'], $shown['em_key'], $shown['px_token'], $shown['son_key'], $shown['dc_movies'], $shown['dc_series'], $shown['dc_weekly'], $shown['dc_hu'], $shown['dc_imdb']);
 sb_out(true, ['saved' => $shown, 'nicknames' => count($map)]);
 ]]></INLINE>
 </FILE>
@@ -5887,6 +5909,22 @@ function mt_i18n_js($dir, $name, $only = null) {
   "one": "Human subtitle for a Claude translation, look at it on the Subtitler page: {list}",
   "other": "Human subtitles for Claude translations ({n}), look at them on the Subtitler page: {list}",
   "note": "Discord line; list = titles (translator in brackets)"
+ },
+ "set.dc_imdb": {
+  "text": "IMDb emojis:",
+  "note": "label of a setting (left column, ends with a colon). Custom Discord emojis that show the IMDb rating on the cards."
+ },
+ "set.dc_imdb_saved": {
+  "text": "{n} emojis saved: empty keeps them, a single - removes them",
+  "note": "placeholder of the IMDb emoji field when emojis are saved; {n} = how many."
+ },
+ "set.dc_imdb_hint": {
+  "text": "Upload the 40 pictures of {zip} as emojis on your Discord server (Server Settings, Emoji; keep the file names as emoji names), then send the line below in any channel of that server: Discord turns it into codes. Copy the sent message into this field. Without emojis the cards stay as they were; the weekly list shows IMDb as text. The IMDb rating needs the IMDb part of the Jellyfin extras (switched on, with the web folder set).",
+  "note": "hint under the IMDb emoji field; {zip} is a download link (HTML). Keep \"Server Settings, Emoji\" as Discord names the menu."
+ },
+ "save.err_imdb": {
+  "text": "The IMDb emoji field has no imdb logo emoji: paste the whole message Discord sent.",
+  "note": "error after saving the settings."
  }
 }
 ]]></INLINE>
@@ -7671,6 +7709,18 @@ function mt_i18n_js($dir, $name, $only = null) {
  "subs.dc_over": {
   "one": "Emberi felirat egy Claude-fordításhoz, nézd meg a Subtitler oldalon: {list}",
   "other": "Emberi feliratok Claude-fordításokhoz ({n}), nézd meg a Subtitler oldalon: {list}"
+ },
+ "set.dc_imdb": {
+  "text": "IMDb-emojik:"
+ },
+ "set.dc_imdb_saved": {
+  "text": "{n} emoji elmentve: üresen hagyva marad, egyetlen - törli"
+ },
+ "set.dc_imdb_hint": {
+  "text": "Töltsd fel a {zip} 40 képét emojiként a Discord-szerveredre (Szerverbeállítások, Emoji; a fájlnév legyen az emoji neve), majd küldd el az alábbi sort a szerver bármelyik csatornájában: a Discord kódokká alakítja. Az elküldött üzenetet másold ebbe a mezőbe. Emojik nélkül a kártyák a régiek maradnak, a heti listában szövegként jelenik meg az IMDb. Az IMDb-értékhez a Jellyfin-kiegészítők IMDb része kell (bekapcsolva, beállított webmappával)."
+ },
+ "save.err_imdb": {
+  "text": "Az IMDb-emoji mezőben nincs imdb logó-emoji: másold be a Discord által küldött teljes üzenetet."
  }
 }
 ]]></INLINE>
@@ -9597,6 +9647,86 @@ $(function () {
 ]]></INLINE>
 </FILE>
 
+<FILE Name="&plugdir;/nf_imdb_glyphs.php">
+<INLINE><![CDATA[<?php
+// Generated by tools/streambox_imdb_assets.php (DejaVu Sans Bold, rendered): the glyphs of the IMDb badge on the Discord
+// backdrop, for a 1280 px wide image. lh = line box height, bl = baseline, g = glyph => [advance width, base64 PNG].
+return array (
+  'u' => 1.4,
+  'lh' => 64,
+  'bl' => 48,
+  'g' => 
+  array (
+    'IMDb' => 
+    array (
+      0 => 120,
+      1 => 'iVBORw0KGgoAAAANSUhEUgAAAHgAAABACAYAAADRTbMSAAAACXBIWXMAAA7EAAAOxAGVKw4bAAAEXUlEQVR42u2aUYhVRRjHf12uIossImHLEtZDybJsJRJqtlhgWK3VQ0YsskgaiWIhFBkhIUQREiaylkKoZQ+RLD2EaFgpGa66SYSKrhKxRVgscVOTbbFl7WFmQa5nzsy593rPbP5/cB7uOXNmzp3/fPN938yAEEIIIYQQQgghhBBCCCGEEEIIIYTwsgm46rg+rHVjhbLf81IavwqsTanL9+7YdayC72wA/gqsv1DlN/4L/ANcBH4HzgCHgc+Ad4Au4M7xMpqKObQ52159Gd5ZCkypY58UgUlAI9DkKNcPfAJ8AFyIVeBCTu2uyVj+pQj7rgV4G/gFeDnHvoxS4GeAaYFlFwKtEc+CjcBG4CAwVQIbJgIrb5C158V84EiGgfu/FhhgVUAMcBfwWB2/6TXgFntNAG4D7rPfugcY9bw/A9hnB/BNL3CTnap9vjevbxwBBoETwDbgSeAe4JDnvVnAuxLYP/1OBp6LbBo+DSwAdnnKvQi01Wja3wmctGni38BZ4OPQma2eAh9NuDcXuN9RfrkNYELqqbdlPw8c9/Tr61W0MR34DvjWDvI2myZOtm5gqXUFB60bi0LgzRlToKT7V4D3I7DkEWB1QKbQWEHdrcD3QHtA2YdtYNcWg8D77RRXTmdC5NnhGJk9wPlIpus+oNeTKSysIC75KmMkfivwjeudevvgbkdHrAj0zZsj88n7PM8fzFjfE0BzBd8xDcc6dr0F3kXyst61KVML8IjDYvoiE9gXD7RUWO95YJlN0yYAdwNvWhfl4inMWnuuAg8BOxLuNwNPX2O9hXFgvQC/eZ7fXkGdfwBzgI9smjYC/ASsBxYHpJW5p0ndjgWDNTYo6XL86d0RClzyPG+ocLHFNXD22DgkbYov5C3wALA34f48YKtNBcrZakdybNS6/4YCBvJ2z9rBvTEsdLim2yWO1GgbceLbXLicsb4fgeEq/X5rDAJ/7UiZkthtfVGM+Hxs1pTu14AyF6ylBw26PJcqu6u09hjwpUH9GesbDiyXJnBjLAK7Uqby6eh4xAJ3eJ4fzljfpMByacHbpVgEdqVM48V623Gvo4/FDvsz1jk9oMwUj8ClWAROS5nG/FdPpOJODHAxPeXWFMDMACue63l+OiaBB2xuxzhKjYqY7bqZKWVGMScws9IAPOsps8wTtZ+ISWDXNDwcaWrUhtnC6/SU2wKcqrCNDSnReQfphySuO3VSjKDTDmCOyMRoqVMxOzztwCLMJrvPKH4AXq2i3SbM2fF1mAWhkvXNXZg95kKWzKSIKLeeDVW8fw54nPRNgRCaMSc5svAFCduXBWlaMw4BD5DPoswg8ELSAwlcPZeAV4CH8G8++Pjcuqws/Ik5JzYogWtLv/WTdwDv1ajOEvAo8Bbpq1Xls8aptEBCXJ/iXLEp2pDt9BJmC28Ac8KxF/j5BrU/Arxh08ROK/gMzKmNUczWaS/wKfCl5BJCCCGEEEIIIYQQQgghhBBCiJuT/wCB8e60x4T20gAAAABJRU5ErkJggg==',
+    ),
+    0 => 
+    array (
+      0 => 32,
+      1 => 'iVBORw0KGgoAAAANSUhEUgAAACAAAABACAYAAAB7jnWuAAAACXBIWXMAAA7EAAAOxAGVKw4bAAAB+0lEQVRo3u2YP0tcURDFz1gssohYWKwSJIUuy1ayfgCT1CGIpLKKEETyCSTkS/gJRKzEKqQPCYHEQDCKICoWEiEoogT/4LKgx8biIW/3zLvvWSS5p505c39c7n135gFRUVFRUVH/u8ybSPIRgEkATwHUAAwCKANoATgFsAfgK4APZrZaGCHJYZIrJK/p1wbJ50Us/prkJcO1RLIUuvg7FqPPJLuzLj7FYrWcZfF+kscsXi+8AIui0DXJeZJ1kt0kKyRnSB4J3wHJHnnVHKd9tsNtOQ/xJou8FQW+Cf+c8H9XADuiwIzwVxw7WEt6uhLmQQBVcUQ+dvysmh0C2BY1nqQCAGgI44WZ7TnO8bqIj4UC/HLe5H0Rb7QDGBHGQyfAkYhX2wH0CeOpE0Dl9ZDsSgPoFcaWE6DpyOkN2YGmE6AVCqCUJTeo6JnI9b7rnqf3LA3gT0EApVAAtQP9TgCVd2FmN2kAO8JYcQIMiPhuuzOwJoxDToDHIr4WClAmWXUAjIr4z1QAM/t919t30jPxHA8BGBY1PnW62wvCPC3ir8T34oeZbeVtyd608dZyt2QZm9IayVKiKT3O3ZQm2vKTB2jLJ/6OweQBRrMvmUeze8PpVc7hNGzxnOP5pnc8z/qD4iWAcQD1lB8UuwBWAbwv9AdFVFRUVFRU1D+vWx1kE0xy5f0/AAAAAElFTkSuQmCC',
+    ),
+    1 => 
+    array (
+      0 => 32,
+      1 => 'iVBORw0KGgoAAAANSUhEUgAAACAAAABACAYAAAB7jnWuAAAACXBIWXMAAA7EAAAOxAGVKw4bAAAAnUlEQVRo3u3XIRKCQBiG4e939ggmDmC3GC16Gu9GhYLjGahkh+oRPssGCw6EFR3fpzAwDPuyywYkAADwC2zvbF9s17Yffu+25NlpYsBK0lnSKR+rUi+XJq73krafmN3N2stLQJp53yCpk3TN53XpgLukJg/YRcT4skOOxWcgIvZ8hAQQQAABBBBAAAFr/4q1LufAEhDw/bsAAAD8lSemBZvk8qBX1QAAAABJRU5ErkJggg==',
+    ),
+    2 => 
+    array (
+      0 => 32,
+      1 => 'iVBORw0KGgoAAAANSUhEUgAAACAAAABACAYAAAB7jnWuAAAACXBIWXMAAA7EAAAOxAGVKw4bAAABoklEQVRo3u2XsUtVURzHP/fxEDNxEBEHkSCxAokgiUZxchGi0SkaChwk6C+IxiAHaXBwdC+ouSGaRCIHF8GCoCApjIgClU/LXbvn+Hq/XuD5wJ3Ouefz5Z7fueccKBQKhULhtFM1NaqjwHXgKjAFTAJjwGD9/AIOgK/ANrAJPK+qaq+jNGpLnVVX1F0741h9qc51EmDR7rKu9jU5W8FTfBt41hSi9Q/qbB541MsAAEvqdKcBdoDHwAJwHjgLnAEuAfeBjxljtIG7JynCn+qaei3jnWH1dUZBvssJcFNdVcdOuHpG1G8ZIQbCJll9khHgXGQRbmX06YsMcJTR53NkgAuJ9vdVVR1EBlhMtD+NLMClRPEdqpNR8ivqj0SAlSj5tLqfkL9V+yPkM+qXhPyTOh4hn1O/J+T7f9qA/lZ+o94rUvLLEfJbdUU38UG9GCG/V5/3mthVJyLkDzM2mjf1Kbonu9wrdajb4ra6kSF/0fV1rvbXA6fYUNvdlg/VnzTFasR8j9TFlOJB1L992Vju9Ope0LOrWQnw/wcoFAqFQqFQ+A27SwTc/Z5hqwAAAABJRU5ErkJggg==',
+    ),
+    3 => 
+    array (
+      0 => 32,
+      1 => 'iVBORw0KGgoAAAANSUhEUgAAACAAAABACAYAAAB7jnWuAAAACXBIWXMAAA7EAAAOxAGVKw4bAAACE0lEQVRo3u2YwUtVQRSHvymJEnk8iFqIREFYmUFECAm1qDbthIKkNhL9Bf0BQbSsFtEqCFpIq6KWUkhgRDtrUUhFhJBEILQINethX5sJQuzd6/OOb9F8MNzFHO75cc6558wdyGQymUzmfyc021Q7gUHgKNAH9ALbgRqwCVgA5oCvwPu4JoCnIYSfLSlSa+qI+lj9YWvMq7fVHa0IuGV1fFdHmvnbkDjFm4G76sV2CfjDzX+lY70EdAIjrQiYAq4DZ4F9wFZgI7AF2AWcBh4Cv0qIOFW2CK+oN9TdqyjcM+pSQUF+Shpj9VGBgNnUNfC2YP9zagF9BfvPU4Z/qKAGltT+Kh12qb3qcMx9UQFeXYuzc2toxQ31crP3dyTKyrfYH66FEKbaMQteAGMlvozkKXinDrZzGvYCE+pwO6dhBzCqHq7qE+xQ6+pB9YI6VjIdkykb0TF1toSIgSQpCCE8A86XMD2ZrAZCCE+A6QKz/amLcKZgv55aQE+JDplGgHoc2Flg9qWpAHVSvaR2r9L5AHCvhOlk018ztfHXgHoDjAOv4uF0JoZwMZ5ye4BD8WA6VCKai8C2EMJc2WnYH1dV3FnuvCgCVfIROBBCWGjHLPgAnFjJ+XoIeAAcCSFMl63mRgV/xPPq/ZX6fuEFhVoH9sY5vic+u+OFRFdctWi+/HLiNfASGA8hLOa7n0wmk8lkMmX5Dblc5Dki9ztFAAAAAElFTkSuQmCC',
+    ),
+    4 => 
+    array (
+      0 => 32,
+      1 => 'iVBORw0KGgoAAAANSUhEUgAAACAAAABACAYAAAB7jnWuAAAACXBIWXMAAA7EAAAOxAGVKw4bAAAA+klEQVRo3u2Xuw3CQBBEZ0+uhgDRAcUgUhAZGSXQAEJAERYQUgpCFIDIHBypA9+dP7uHQPNSy/b47cqaAwghhBDyq3jvJ977yqfZxp7jer68AHAEUAz9ENfzvg2AsYZJ10c9gLXWKN231Pc1oKa+cwBt9Z0CJNSXOQyE1O8AXEwDRNTfAaxMR5BQPxeRt/UOBNWLyNV0CSPqHxrqowES6mca6lMGQur3WuqDAXKpbwzQYutf1n/CkPqDiJwtio1rof4JYGnVrOoGsqpvCjBquH4SkRKGSG0ElWbRSDAVkduQTpi/kDDA3wbQOKItsh/NuAMMQAghhBCiyQfrkJV6qz8DWwAAAABJRU5ErkJggg==',
+    ),
+    5 => 
+    array (
+      0 => 32,
+      1 => 'iVBORw0KGgoAAAANSUhEUgAAACAAAABACAYAAAB7jnWuAAAACXBIWXMAAA7EAAAOxAGVKw4bAAABoUlEQVRo3u2Yv0tXURiHn/NFhcRBskFoEZE2JSRBvkMQpUM2Rv9H0KTgEuLo4F9QQdEYGEbQKCmRWy4GLRUF8aUkGvzB03JH9R6/eDkR7zNduId7nsP9vO97uRAEQRAEwb+G2vb8eXfSfq3SBw6BEDhrFTyMV/DfCfSccX1bfQRMAsPAILAHdICvwCawAbxKKe2XbMXf1UV1oPQs2FWvlczAGLChXi8Zwj7ghTpWsgoGgZVuBP4Aa8B94AZwGbgA9FbXc8Bj4DBD4o46nRPCaXVdvav2ZQb3qvolI5QrTc6QCfWgRuBD04PsWY3AkdpqMoRvMlr/xSYFfmRWRGMClzLWdJoUmKm5f5hS6pwWogfqfDdDpCrFuip4X9eIhoAl4JO6fFL7PGbzSWA9Y7yv1T1o+Rjrt+qSOquOqP1qjzqs3lafZJzcas2VbgTOi9WSw2gHWCgl8BG4mVLaKyHwFJhKKX3LLaV+9Z76XP3V5bs+Ul+qt3L2TKfItIAJoA2MA6PASNVKB6ovnd/Az6oFbwNbwOuU0uf40xIEQRAEQS5/AR/5DhEiC+WXAAAAAElFTkSuQmCC',
+    ),
+    6 => 
+    array (
+      0 => 32,
+      1 => 'iVBORw0KGgoAAAANSUhEUgAAACAAAABACAYAAAB7jnWuAAAACXBIWXMAAA7EAAAOxAGVKw4bAAACRUlEQVRo3u2YzUuUURTGf3d424iVhNggEZNBuHApIX1IhBVRiPto174g8R9oFS76C1yGRDtFyBFxMQlBUS0i+toEBSVGJWhEzjxtbhuZec99Z+auus/2no+He55zzn1fSEhISEhI+N/hijpIGgQmgbPAMHAU6AVKwBawCbwCXgBV59yzrjCVNCZpSVJdxfBZ0h1PvK3EPZLm1DlWmsXPAq57GRiJpYEsJ/kAsAaciCnCUovkJeBh7OQtCQDTwLjh2wAWgOvAcWA/sA84DJwGbgJVYLeo6AYkbRuC+ihpNDBen6RpSXOhBO4GtFU5Sj0klSR9NQhMRBOEpPNG8lpsEV4y7O/HngNjhn3V39QIcA04B1SAQ8CO3wPvgFVgwTn3oWgJvuVc/29JFUmLgaO3LumBpKEiMz8P25J+trEDvkuaCiFQUTzUJU1aIuyNPHHnJQ3nEcgij/0eYDaPwFaBYE+Ay8BBP/+PAbcDYlz1HdRUA/2B9axJylrEOCnpj+E/04pAFkhg3BDzvOG/2LQEzrldYMO4wh3gsWGzYpwP5o3i54bzhnOuYdh8Ms77OiHQ6EI3/MgjsG44l/1zLQ9HjPMveQQe7TVo0stnjAQXjPOX1kiejdyGp0J2wi8jyLqki5IO+PatSLoVsKzeBpQQJM1EWkpTQTL1b8OnXU5e7DUlqSzpfZeSr7bSjUWiX9Jah8nvtZV8D5Eb/mOkCJatvVHoB4VX7wRwBRgFhvxj9N902wReAzX/Y+JN+v+TkJCQkJCQEIK/TENgqr0xMhMAAAAASUVORK5CYII=',
+    ),
+    7 => 
+    array (
+      0 => 32,
+      1 => 'iVBORw0KGgoAAAANSUhEUgAAACAAAABACAYAAAB7jnWuAAAACXBIWXMAAA7EAAAOxAGVKw4bAAABJklEQVRo3u2YIUgDYRiG/ztEhiyJyMKiGMRoHDaNBsOyUWTJaBMxmoeMsbgowyRYTIZFk2GIySAGwxAZ7rFcWNo7kNcr39Puwj3P/4c3XEpBEARBEJRMNvsATFJKS0bffZZle7Mv8rJvIAL+O2BadsCN7cvAMfN5ByrOgGcRcO6UHwj5F7DmDHgQAddO+Y6Q/wCbzoC+CBg45XVgIgIazoArIX90yqvApwg4dAacCvkIyF3yHHgVASfO0zeF/MM9u0MRcOGUNxaY3XVnwEAEdJzyjWJaS5vdtjj9rVO+CoxFwK4z4EzIh075MvAmAprOgCMhf7HNbhHwJAJaTvn+ArO74gy4EwGXTvm2kH8DNWdATwR0nfJaccJ5s7sVv1iCIAiCIPgrv1M97AIKurQBAAAAAElFTkSuQmCC',
+    ),
+    8 => 
+    array (
+      0 => 32,
+      1 => 'iVBORw0KGgoAAAANSUhEUgAAACAAAABACAYAAAB7jnWuAAAACXBIWXMAAA7EAAAOxAGVKw4bAAACX0lEQVRo3u2YP2gUQRTGvzmOoOE4QojhOOVMETRI8E9jEcQqpjoFRYOghaUIioiVhZ2FpVWqYCGCjaWIeIIQQhCViKJoGiOJxhhBkzT+/9lscRx792b39qrMr7x3b943s9+8mV0pEAgEAoGNjvP5EzAkqSppj6RdkvolFSV1S/olaU3Sd0lvJb2R9EjSY+fcv7bUAePAa9KxAlwFutMULgIPyYYFYHeS4l3ALNmyCgz7CrhOZ3gO5FqaENgkaUVSoUOmP+Scq9X/0Kho1KP4Z0nnJe2UtFnSVkmHJT3zEHDUWv4LHs9yW5PcPDBl5N9vzGtcgS3GDO445xZjG4pzfyTdMPJ7LQHfjAEWjPiiEV+zBLw0BthuxCtG/IVPD1huwwPThgf2+/SBs8YgH4FzwGAkuAxUgSdG3t0k3XAy4yY0C/QkPQ8uAuttFv4L3AQKaU/DPuCK4Ys4fgMTPv0/16J4XtIxSSei8z8JeUlHJJ0C+tLMfC/wLsOT8HSS4iMZPPs4LvsU7wGWPBw9DpSivV8EDgC3PQx50BJwzRjkQeSNZvmXjPwZS8AHY4ABj1W0vDMYuwuAstHL55xz8x42qhnxkWbbsGwkfvH08VcjXmomIGck+u7n3iS9J5dghjuAioeA0SQrWS/gk6QfhvKJuJtt/S6QNGQImG/l4HseDeUpcBzoB3JAIeoDtzxy14GuVgJO0lkmfbrhdIeKrwIlHwEDwPuMi/8EqkkOpAowk1HxJWAs7YXkDPAqZeHl6D2zkMUHimFJY5L2GR8o5qKr/ZSkWtsfKAKBQCAQCGwI/gOY7BR+bJUgvwAAAABJRU5ErkJggg==',
+    ),
+    9 => 
+    array (
+      0 => 32,
+      1 => 'iVBORw0KGgoAAAANSUhEUgAAACAAAABACAYAAAB7jnWuAAAACXBIWXMAAA7EAAAOxAGVKw4bAAACXElEQVRo3u2YPWgUQRTH/+84QohXHBI0BAkiIhIknBolaCGKqGgQhHSCNoIgIimtAqmDRYiNlYWIhVhoIYgQlBi1MViIX5WGoCcKwRg1guZnM8UR2Jm5yy4Wzg8WFua9ef/5evN2pUQikUgk/ncsxgjoknRE0j5JNUmdktZKKktakPRO0nNJ9yXdMbOlXNQBW4CrwC/imQdGgPbVBj8DfKd13gC9rQYfIx/mgf5mg58nXz4D62KD9wA/yZ+bsQKuBTr6A0wAfUAb0AHsBm5EiBgMBe+IGP2wx3884PswJOB4oIP3Af8K8C3Qx+aVfqWG91pghSa9Gc1sUdLTQB+nfQLWB5znIrZRyGaPT0A14LycQ3Ld4ROwEHDeEBEgZFMFNmUJ+BhwPhjahJIGmhXZKOBRwLEHuOBpH5VUiRBQzRpBGfgakYjGgW0uEbUD/cD1JrLiKd80jlI857KWQJLGJM0WXAT9zhTgksmxiBOxGn74ZkBm9kLSfldmtTK6esCm7hXgRMxI2i7p8krFHmYk7ZX0OmA321RRCnRKGnKz0ucK0qpbpjl3fG+Z2aSz/yQpqwBZkrTGzJYLWVygFjgB075UnAcnA+33CtvaQFdEFb21qOBlYCoQfCq2s2HgErAx0r47IjjAoVgBIw1OT4CLwAEXqM093cAgcCWyir6dFa8c0DMQecWGEs/ZrMaSimVR0gkzq/8LAV8kHTYzb6FalIAHknaa2eNWjlTFfR++auGufwYM5faDwiWOo5J2SeqV1OXugZJb3w+S3kqalnTXzF6mfz6JRCKRSCSa5S8cb7zMBaoUiAAAAABJRU5ErkJggg==',
+    ),
+    ',' => 
+    array (
+      0 => 17,
+      1 => 'iVBORw0KGgoAAAANSUhEUgAAABEAAABACAYAAAD8v5yoAAAACXBIWXMAAA7EAAAOxAGVKw4bAAAAg0lEQVRYw2NgGAWjYBSMglEwCkbBKBgFo2Bgwf///9P+4wd16HqYqGHxqCHEGULI4F/EaDDGY8AbBgaGOcSkk/t40kgEMQYo4TFgI7GpNQOHAe////8vQawha3EYEkdKvnmLxYDtpBhggsWAj////5chJZ24YJEvZWRkfDJato2C4QUA+EzP8SUgbj4AAAAASUVORK5CYII=',
+    ),
+    '.' => 
+    array (
+      0 => 17,
+      1 => 'iVBORw0KGgoAAAANSUhEUgAAABEAAABACAYAAAD8v5yoAAAACXBIWXMAAA7EAAAOxAGVKw4bAAAAMElEQVRYw+3NMQoAIBADwcPH+gy/HnsLqwNBZvpsqgAA4K0kM3fr3IyOY5HvIwBdNv1PItNxj70RAAAAAElFTkSuQmCC',
+    ),
+  ),
+);
+]]></INLINE>
+</FILE>
+
 <FILE Name="&plugdir;/notify_lib.php">
 <INLINE><![CDATA[<?php
 // Discord notifier helpers (Streambox): Hungarian cards for new movies and seasons.
@@ -9615,6 +9745,7 @@ function nf_cfg() {
         'jf_host' => '127.0.0.1', 'jf_port' => '8096', 'jf_key' => '', 'jf_url' => '',
         'notify' => '0', 'dc_movies' => '', 'dc_series' => '', 'notify_settle' => '5', 'notify_wait' => '30',
         'weekly' => '0', 'dc_weekly' => '', 'weekly_day' => '5', 'weekly_hour' => '18', 'dc_hu' => '',
+        'dc_imdb' => '', 'wk_web_dir' => '', 'jx_on' => '1',
     ];
     $f = '/boot/config/plugins/streambox/settings.cfg';
     if (is_file($f)) {
@@ -9877,6 +10008,13 @@ function nf_field($name, $value, $inline) {
 // ---- cards ------------------------------------------------------------------------------------
 function nf_build($cfg, $o) {
     $desc = '';
+    // with an IMDb rating and the emojis set up (item 206): the first line of the card is "**Új film** <imdb><7,8>" and the title a
+    // bold link under it, both in the description (Discord shows custom emojis only there, not in the author line or the title)
+    $emo = (string)($o['emo'] ?? '');
+    if ($emo !== '') {
+        $tl = nf_md(str_replace(['[', ']'], ['(', ')'], mb_substr($o['title'], 0, 200)));
+        $desc .= '**' . nf_md($o['author']) . '** ' . $emo . "\n" . ($o['url'] !== '' ? '**[' . $tl . '](' . $o['url'] . ')**' : '**' . $tl . '**') . "\n";
+    }
     if ($o['orig'] !== '') { $desc .= '*' . nf_md($o['orig']) . "*\n"; }
     if ($o['overview'] !== '') { $desc .= nf_md(nf_trunc($o['overview'], 280)) . "\n"; }
     if ($o['url'] !== '') { $desc .= "\n[" . nf_t('Megnyitás a Jellyfinben', 'Open in Jellyfin') . "](" . $o['url'] . ')'; }
@@ -9890,8 +10028,9 @@ function nf_build($cfg, $o) {
         'fields'      => array_values(array_filter($o['fields'])),
         'footer'      => ['text' => $host . ($info['Version'] !== '' ? ' · Jellyfin ' . $info['Version'] : '')],
     ];
+    if ($emo !== '') { unset($emb['author'], $emb['title']); }
     if ($o['ts'] > 0) { $emb['timestamp'] = gmdate('c', $o['ts']); }
-    if ($o['url'] !== '') { $emb['url'] = $o['url']; }
+    if ($o['url'] !== '' && $emo === '') { $emb['url'] = $o['url']; }   // the url belongs to the title, which the IMDb layout leaves out
     return ['payload' => ['username' => 'Streambox', 'embeds' => [$emb]], 'poster' => $o['poster'], 'backdrop' => $o['backdrop']];
 }
 
@@ -9915,7 +10054,8 @@ function nf_card_movie($cfg, $m, $preview = false) {
             nf_field(nf_t('Szereplők', 'Cast'), nf_cast($m), false),
         ],
         'poster'   => nf_image($cfg, $id, 'Primary', 400),
-        'backdrop' => !empty($m['BackdropImageTags']) ? nf_image($cfg, $id, 'Backdrop', 1280) : null,
+        'backdrop' => !empty($m['BackdropImageTags']) ? nf_imdb_badge(nf_image($cfg, $id, 'Backdrop', 1280), nf_imdb($cfg, $id)) : null,
+        'emo'      => nf_imdb_emo($cfg, nf_imdb($cfg, $id)),
     ]);
 }
 
@@ -9990,7 +10130,8 @@ function nf_card_season($cfg, $series, $season, $eps, $preview = false) {
             nf_field(nf_t('Szereplők', 'Cast'), nf_cast($series), false),
         ],
         'poster'   => $posterId !== '' ? nf_image($cfg, $posterId, 'Primary', 400) : null,
-        'backdrop' => ($sid !== '' && !empty($series['BackdropImageTags'])) ? nf_image($cfg, $sid, 'Backdrop', 1280) : null,
+        'backdrop' => ($sid !== '' && !empty($series['BackdropImageTags'])) ? nf_imdb_badge(nf_image($cfg, $sid, 'Backdrop', 1280), nf_imdb($cfg, $sid)) : null,
+        'emo'      => nf_imdb_emo($cfg, nf_imdb($cfg, $sid)),
     ]);
 }
 
@@ -10020,9 +10161,97 @@ function nf_res_short($item) {
     return implode(' ', $out);
 }
 
-function nf_stars($item) {
-    $r = (float)($item['CommunityRating'] ?? 0);
-    return $r > 0 ? '★ ' . number_format($r, 1, nf_dec(), '') : '';
+// ---- IMDb (item 206) -----------------------------------------------------------------------------
+// The rating comes from imdb.json, which the Jellyfin extras write next to week.js (jx_lib.php: Jellyfin id -> [rating x 10,
+// votes, tt id], from IMDb's public daily file). Off when the extras are off or the folder is not set: then no IMDb anywhere.
+function nf_imdb($cfg, $id) {
+    static $r = null;
+    if ($r === null) {
+        $r = [];
+        $dir = rtrim(trim((string)($cfg['wk_web_dir'] ?? '')), '/');
+        $f = $dir . '/imdb.json';
+        if ($dir !== '' && (string)($cfg['jx_on'] ?? '1') === '1' && is_file($f)) {
+            $j = json_decode((string)@file_get_contents($f), true);
+            if (is_array($j['r'] ?? null)) { $r = $j['r']; }
+        }
+    }
+    $x = $r[(string)$id] ?? null;
+    return (is_array($x) && (int)($x[0] ?? 0) > 0) ? (int)$x[0] : 0;   // rating x 10, 0 = none
+}
+
+// The owner's IMDb emojis on his Discord server, setting dc_imdb: "imdb:123,imdb51:456,..." (name:id)
+function nf_imdb_emojis($cfg) {
+    static $m = null;
+    if ($m === null) {
+        $m = [];
+        foreach (explode(',', (string)($cfg['dc_imdb'] ?? '')) as $p) {
+            if (preg_match('/^(imdb(?:[5-8][0-9])?):(\d{15,25})$/', trim($p), $x)) { $m[$x[1]] = $x[2]; }
+        }
+    }
+    return $m;
+}
+
+// "<:imdb:id><:imdb78:id>" for 5,1 .. 8,9, else "<:imdb:id> **9,2**"; '' when the logo emoji is not set or there is no rating
+function nf_imdb_emo($cfg, $r10) {
+    $m = nf_imdb_emojis($cfg);
+    if ($r10 <= 0 || !isset($m['imdb'])) { return ''; }
+    $logo = '<:imdb:' . $m['imdb'] . '>';
+    $k = 'imdb' . $r10;
+    if ($r10 >= 51 && $r10 <= 89 && isset($m[$k])) { return $logo . '<:' . $k . ':' . $m[$k] . '>'; }
+    return $logo . ' **' . number_format($r10 / 10, 1, nf_dec(), '') . '**';
+}
+
+// The weekly list: the emojis, or plain "IMDb 7,8" when the emojis are not set up
+function nf_imdb_txt($cfg, $id) {
+    $r10 = nf_imdb($cfg, $id);
+    if ($r10 <= 0) { return ''; }
+    $e = nf_imdb_emo($cfg, $r10);
+    return $e !== '' ? $e : 'IMDb ' . number_format($r10 / 10, 1, nf_dec(), '');
+}
+
+// The badge in the top-left corner of the backdrop (JPEG in, JPEG out): yellow "IMDb", then the value in white on a dark pill.
+// Drawn from pre-rendered glyphs (nf_imdb_glyphs.php), so only GD is needed; any failure returns the picture unchanged.
+function nf_imdb_badge($jpg, $r10) {
+    if ($jpg === null || $r10 <= 0 || !function_exists('imagecreatefromstring') || !function_exists('imagejpeg')) { return $jpg; }
+    $G = @include __DIR__ . '/nf_imdb_glyphs.php';
+    $src = @imagecreatefromstring($jpg);
+    if (!is_array($G) || !$src) { return $jpg; }
+    $w = imagesx($src); $h = imagesy($src);
+    $im = imagecreatetruecolor($w, $h);
+    imagecopy($im, $src, 0, 0, 0, 0, $w, $h);
+    imagealphablending($im, true);
+    $k = 1.4 * $w / 1280 / $G['u'];                    // glyphs are drawn for a 1280 px picture
+    $u = 1.4 * $w / 1280;
+    $H = (int)round(54 * $u); $pad = (int)round(28 * $u); $r = max(1, (int)round(7 * $u));
+    $num = number_format($r10 / 10, 1, nf_dec(), '');
+    $gw = function ($t) use ($G, $k) { $s = 0; foreach (preg_split('//u', $t, -1, PREG_SPLIT_NO_EMPTY) as $c) { $s += (int)round(($G['g'][$c][0] ?? 0) * $k); } return $s; };
+    $logoW = (int)round($G['g']['IMDb'][0] * $k);
+    $yw = (int)round(18 * $u) + $logoW;
+    $tot = $yw + (int)round(16 * $u) + $gw($num) + (int)round(16 * $u);
+    $x = $pad; $y = $pad;
+    $rr = function ($x1, $y1, $x2, $y2, $col) use ($im, $r) {
+        imagefilledrectangle($im, $x1 + $r, $y1, $x2 - $r, $y2, $col);
+        imagefilledrectangle($im, $x1, $y1 + $r, $x2, $y2 - $r, $col);
+        foreach ([[$x1 + $r, $y1 + $r], [$x2 - $r, $y1 + $r], [$x1 + $r, $y2 - $r], [$x2 - $r, $y2 - $r]] as $c) { imagefilledellipse($im, $c[0], $c[1], 2 * $r, 2 * $r, $col); }
+    };
+    $rr($x, $y, $x + $tot, $y + $H, imagecolorallocatealpha($im, 12, 12, 12, 30));
+    $yel = imagecolorallocate($im, 245, 197, 24);
+    $rr($x, $y, $x + $yw, $y + $H, $yel);
+    imagefilledrectangle($im, $x + $yw - $r, $y, $x + $yw, $y + $H, $yel);
+    $lh = (int)round($G['lh'] * $k);
+    $top = $y + (int)round(($H - $lh) / 2);
+    $put = function ($c, $px) use ($im, $G, $k, $lh, $top) {
+        $g = @imagecreatefromstring(base64_decode($G['g'][$c][1]));
+        if (!$g) { return 0; }
+        $gw = (int)round($G['g'][$c][0] * $k);
+        imagecopyresampled($im, $g, $px, $top, 0, 0, $gw, $lh, imagesx($g), imagesy($g));
+        return $gw;
+    };
+    $put('IMDb', $x + (int)round(9 * $u));
+    $px = $x + $yw + (int)round(16 * $u);
+    foreach (preg_split('//u', $num, -1, PREG_SPLIT_NO_EMPTY) as $c) { $px += $put($c, $px); }
+    ob_start(); imagejpeg($im, null, 90); $out = ob_get_clean();
+    return strlen($out) > 500 ? $out : $jpg;
 }
 
 function nf_title_link($cfg, $name, $id) {
@@ -10053,7 +10282,7 @@ function nf_weekly($cfg, $from, $now, $preview = false) {
         if (nf_ts($m['DateCreated'] ?? '') < $from) { continue; }
         $line = nf_title_link($cfg, $m['Name'] ?? '?', (string)($m['Id'] ?? ''));
         if (!empty($m['ProductionYear'])) { $line .= ' (' . (int)$m['ProductionYear'] . ')'; }
-        $bits = array_filter([nf_runtime($m['RunTimeTicks'] ?? 0), nf_res_short($m), nf_genres($m['Genres'] ?? [], 3), nf_stars($m)]);
+        $bits = array_filter([nf_runtime($m['RunTimeTicks'] ?? 0), nf_res_short($m), nf_genres($m['Genres'] ?? [], 3), nf_imdb_txt($cfg, (string)($m['Id'] ?? ''))]);
         $mlines[] = $line . ($bits ? ' · ' . implode(' · ', $bits) : '');
     }
 
@@ -10076,7 +10305,7 @@ function nf_weekly($cfg, $from, $now, $preview = false) {
         $line = nf_title_link($cfg, $ser['Name'] ?? $g['name'], $g['sid']);
         if (!empty($ser['ProductionYear'])) { $line .= ' (' . (int)$ser['ProductionYear'] . ')'; }
         $line .= ' · ' . ($sn === 0 ? nf_t('különlegességek', 'specials') : nf_t($sn . '. évad', 'season ' . $sn)) . ' · ' . count($g['eps']) . nf_t(' új epizód (', count($g['eps']) === 1 ? ' new episode (' : ' new episodes (') . nf_ep_range($g['eps']) . ')';
-        $bits = array_filter([nf_genres($ser['Genres'] ?? [], 3), nf_stars($ser)]);
+        $bits = array_filter([nf_genres($ser['Genres'] ?? [], 3), nf_imdb_txt($cfg, $g['sid'])]);
         $slines[] = $line . ($bits ? ' · ' . implode(' · ', $bits) : '');
     }
 
