@@ -3,7 +3,7 @@
 <!ENTITY name      "qbittorrent_widget">
 <!ENTITY author    "leone007">
 <!ENTITY title     "Seedbox">
-<!ENTITY version   "2026.10.99zzu">
+<!ENTITY version   "2026.10.99zzv">
 <!ENTITY plugdir   "/usr/local/emhttp/plugins/&name;">
 <!ENTITY cfgdir    "/boot/config/plugins/&name;">
 ]>
@@ -16,6 +16,9 @@
         pluginURL="https://raw.githubusercontent.com/leone007/unraid-mediaserver-tools/main/dist/&name;.plg">
 
 <CHANGES>
+###2026.10.99zzv
+- Find my torrent: an ignored item no longer comes back when the list is redrawn before the next scan (it stayed in the last scan's snapshot, e.g. after a failed Replace)
+
 ###2026.10.99zzu
 - Find my torrent: episode torrents that a started season pack replaces now leave the list like any started replacement (they stayed listed while the pack downloaded); they come back if the pack job fails and drop out when it is done
 

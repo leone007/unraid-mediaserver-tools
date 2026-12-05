@@ -164,7 +164,9 @@ if ($op === 'find_get') {
     // the list is a snapshot of the last scan: what has been dealt with since drops out, what is under way is marked
     st_find_prune();
     $find = st_json_read(ST_FIND, ['state' => 'none']); $s = st_state(); $keep = [];
+    $ign = array_flip(st_ignored_read());   // Ignore pressed after the scan: the snapshot still holds the item (2026-12-05)
     foreach ((array)($find['items'] ?? []) as $it) {
+        if (isset($ign[(string)($it['path'] ?? '')])) { continue; }
         $drop = false; $busy = '';
         foreach ($s['pending'] as $p) {
             if ($p['path'] !== $it['path']) { continue; }
