@@ -1,0 +1,32 @@
+# Keeps the skin's jurialmunkey dependencies in repository.jellynas current (item 205): every Monday after the
+# install site build, and by hand (Actions tab). tools/kodi_deps_sync.py uploads a newer upstream zip as a release
+# asset (tag = add-on id) and rewrites dist/kodi/skins/addons.xml; that change is committed here.
+name: kodi-deps
+on:
+  schedule:
+    - cron: '47 5 * * 1'
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: kodi-deps
+  cancel-in-progress: false
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python3 tools/kodi_deps_sync.py
+        env:
+          GH_TOKEN: ${{ github.token }}
+      - name: Commit the index if it changed
+        run: |
+          if git diff --quiet -- dist/kodi/skins; then echo "index unchanged"; exit 0; fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add dist/kodi/skins/addons.xml dist/kodi/skins/addons.xml.md5
+          git commit -m "Kodi repository: jurialmunkey dependencies updated (kodi-deps)"
+          git push

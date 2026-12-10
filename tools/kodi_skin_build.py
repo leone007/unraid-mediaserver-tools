@@ -126,7 +126,12 @@ def publish(zfn, xml):
         print('OK   release: old %s removed' % old)
     print('OK   release %s: %s uploaded' % (SKIN_ID, os.path.basename(zfn)))
     os.makedirs(SKINS, exist_ok=True)
-    data = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n<addons>\n%s\n</addons>\n' % re.sub(r'^<\?xml[^>]*>\s*', '', xml).strip()
+    # keep the other entries of the index: the jurialmunkey dependencies of tools/kodi_deps_sync.py
+    idx = os.path.join(SKINS, 'addons.xml')
+    old = open(idx, encoding='utf-8').read() if os.path.exists(idx) else ''
+    keep = [m.group(0) for m in re.finditer(r'<addon\s[^>]*?\bid="([^"]+)".*?</addon>', old, re.S) if m.group(1) != SKIN_ID]
+    data = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n<addons>\n%s\n</addons>\n' % '\n'.join(
+        [re.sub(r'^<\?xml[^>]*>\s*', '', xml).strip()] + keep)
     ET.fromstring(data.encode('utf-8'))
     open(os.path.join(SKINS, 'addons.xml'), 'w', encoding='utf-8').write(data)
     open(os.path.join(SKINS, 'addons.xml.md5'), 'w').write(hashlib.md5(data.encode('utf-8')).hexdigest())
