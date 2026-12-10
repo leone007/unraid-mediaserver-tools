@@ -69,6 +69,9 @@ Bővítmények › **Telepítés tárolóból**:
 
 1. **Kofin** (Kontell tároló, Videó bővítmények): szervercím `https://media.leone007.net`, belépés **Quick Connecttel** (a kódot a Jellyfinben, a profilodnál hagyod jóvá). Várd meg, amíg a filmek és sorozatok beszinkronizálnak.
 2. **Kofin PVR for Jellyfin** (Kontell tároló, PVR-kliensek): ugyanez a cím, szintén Quick Connect. A **Force remuxing** és a **Force transcoding** legyen **kikapcsolva**.
+3. Beállítások › **PVR & Live TV** › **Műsorújság**:
+    - **Alapértelmezett kiválasztási művelet:** **„Okos kiválasztás”** (a futó műsorra kattintva rögtön átkapcsol, a későbbin az infót hozza).
+    - **Megjelenítendő elmúlt napok:** **0** (a műsorújság a mostani időponttól indul, nem lehet visszafelé elcsúszni benne).
 
 > A Tvheadend HTSP klienst ne telepítsd, különben minden csatorna duplán lesz.
 
