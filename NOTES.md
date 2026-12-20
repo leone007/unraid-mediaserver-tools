@@ -454,5 +454,6 @@ Streambox Hungarian descriptions (item 147, 2026.10.14zy): hu_lib.php / hu_run.p
 
 ## Moonfin (Jellyfin-kliens) – élő TV Windows-on (2026-12-20)
 - A Windows-os Moonfin (libmpv / media_kit) a HDHomeRun 1080i adást Direct Streamként kapja (a videó érintetlen, csak MP2 → AAC), és alapból NEM fésüli össze: fésű + 25 fps.
+- Profilok: a kliensben Beállítások → Fiók → profilok (Load/Mentés) – ezzel bármelyik eszköz beállítása feltölthető a Globális/TV/Asztali/Mobil profilba, script nem kell (2026-12-20, a tulajdonos találta).
 - Működő mpv.conf (a tulajdonos találta meg): `hwdec=auto-copy` + `vf=bwdif=mode=1:deint=1`; a tulajdonos 12-20 a `vf=estdif=mode=1` szűrőt tartotta meg (szerinte szebb; javasolt `:deint=1`, hogy a progresszív filmeket ne bántsa); kell hozzá: Settings → Playback → Advanced Playback → Enable Custom mpv.conf + Unsafe Advanced mpv Options, és a fájl útvonala (Store-os telepítésnél nincs `%APPDATA%\org.moonfin`).
 - Csapda: hardveres dekódolás mellett a szoftveres `vf` szűrő csendben nem fut (a képkockák a GPU-n vannak) – `auto-copy` visszamásolja őket; `deinterlace=yes` (GPU-összefésülő) csak 25 fps-t ad. Próba arra, hogy a fájlt beolvassa-e: `saturation=-100` (fekete-fehér).
