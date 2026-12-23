@@ -202,12 +202,15 @@ function gd_logs($since) {
     $f = getenv('SX_GD_SYSLOG') ?: '/var/log/syslog';
     $lines = @file($f, FILE_IGNORE_NEW_LINES) ?: [];
     $re = '/\b(error|errors|fail(ed|ure)?|warn(ing)?|crit(ical)?|segfault|oom|out of memory|i\/o error|call trace|timeout|timed out|corrupt|unable|denied|panic|killed)\b/i';
+    // a lost and returned network link has none of those words (2026-12-22: 14 s without link restarted NFS, the report could not name the cause)
+    $lre = '/\bLink is (Down|Up)\b/'; $link = [];
     $g = []; $total = 0; $hit = 0; $year = (int)date('Y');
     foreach ($lines as $l) {
         if (!preg_match('/^([A-Z][a-z]{2}\s+\d+\s+\d\d:\d\d:\d\d)\s+\S+\s+(.*)$/', $l, $m)) { continue; }
         $t = strtotime($m[1] . ' ' . $year); if ($t > time() + 86400) { $t = strtotime($m[1] . ' ' . ($year - 1)); }
         if ($t < $since) { continue; }
         $total++;
+        if (preg_match($lre, $m[2])) { $link[] = date('m-d H:i:s', $t) . ' ' . mb_substr(gd_mask($m[2]), 0, 200); }
         if (!preg_match($re, $m[2])) { continue; }
         $hit++;
         $msg = gd_mask($m[2]);
@@ -216,7 +219,7 @@ function gd_logs($since) {
         $g[$k]['n']++; $g[$k]['last'] = date('m-d H:i', $t);
     }
     uasort($g, function ($a, $b) { return $b['n'] <=> $a['n']; });
-    return ['since' => date('Y-m-d H:i', $since), 'lines' => $total, 'matching' => $hit, 'groups' => array_values(array_slice($g, 0, 120))];
+    return ['since' => date('Y-m-d H:i', $since), 'lines' => $total, 'matching' => $hit, 'link_n' => count($link), 'link' => array_slice($link, -40), 'groups' => array_values(array_slice($g, 0, 120))];
 }
 // the health lists of Sonarr, Radarr, Prowlarr and Lidarr (GET; the keys stay here)
 function gd_arr_health() {
@@ -376,6 +379,8 @@ function gd_prompt($kind, $now, $prev, $events, $c = null, $menu = '') {
     elseif ($events) { $p .= "Alerts that fired during the night (quiet hours) or beyond the daily limit; cover them in this report:\n" . json_encode($events, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) . "\n\n"; }
     $p .= "<snapshot_now>\n" . json_encode($now, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) . "\n</snapshot_now>\n";
     if ($prev) { unset($prev['logs']); $p .= "<snapshot_previous>\n" . json_encode($prev, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) . "\n</snapshot_previous>\n"; }
+    if (!empty($now['logs']['link'])) { $p .= "\nlogs.link in the snapshot lists every network link loss and return (Link is Down / Link is Up) since the last snapshot, with the second (link_n = how many lines there were). " .
+        "After a lost link Unraid restarts RPC, NFS and avahi within about a minute: when such log lines follow a link loss, name the link loss as their cause and say how long it lasted.\n"; }
     $p .= "\nAnswer with ONE JSON object and nothing else, in this shape:\n" .
         '{"verdict":"green|amber|red","summary":"1-2 sentences for the owner: the overall state; do not repeat what the items say","items":[{"area":"short name, e.g. Disk 4 or Sonarr","topic":"disks|containers|logs|services|router|home",' .
         '"level":"green|amber|red","title":"what happened, one short sentence","text":"what it means, 1-3 sentences","todo":"what to do, 1-2 sentences, or empty",' .

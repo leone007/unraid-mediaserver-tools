@@ -23,7 +23,7 @@ out=r'''<?xml version='1.0' standalone='yes'?>
 <!ENTITY name      "sysbox">
 <!ENTITY author    "leone007">
 <!ENTITY title     "Sysbox">
-<!ENTITY version   "2026.10.45">
+<!ENTITY version   "2026.10.46">
 <!ENTITY plugdir   "/usr/local/emhttp/plugins/&name;">
 <!ENTITY cfgdir    "/boot/config/plugins/&name;">
 ]>
@@ -36,6 +36,9 @@ out=r'''<?xml version='1.0' standalone='yes'?>
         pluginURL="https://raw.githubusercontent.com/leone007/unraid-mediaserver-tools/main/dist/&name;.plg">
 
 <CHANGES>
+###2026.10.46
+- Claude Guard: the report now also sees when the server's network cable link was lost and came back (Link is Down, Link is Up in the syslog), to the second. When NFS or another service restarts because of it, the report can name the cause instead of saying it is unknown.
+
 ###2026.10.45
 - Claude Guard: new Claude login band. It shows when the claude.ai login of the claude container ends (amber within 7 days, red within 2). Renew login sends /login to the running Claude session, shows the sign-in link to open, takes the code claude.ai gives, and turns Remote Control back on. The conversation of the running session is kept.
 - Claude button tooltip: a line with the login end date, amber within 7 days.
