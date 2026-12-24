@@ -3,7 +3,7 @@
 <!ENTITY name      "qbittorrent_widget">
 <!ENTITY author    "leone007">
 <!ENTITY title     "Seedbox">
-<!ENTITY version   "2026.10.99zzv">
+<!ENTITY version   "2026.10.99zzw">
 <!ENTITY plugdir   "/usr/local/emhttp/plugins/&name;">
 <!ENTITY cfgdir    "/boot/config/plugins/&name;">
 ]>
@@ -16,6 +16,9 @@
         pluginURL="https://raw.githubusercontent.com/leone007/unraid-mediaserver-tools/main/dist/&name;.plg">
 
 <CHANGES>
+###2026.10.99zzw
+- Season pack: a pack that Sonarr lists with an extra HUN at the end of its name is now recognised in qBittorrent (it was reported as stuck although it had arrived, and the old episode torrents stayed); a job stuck this way in the last 24 hours goes on by itself
+
 ###2026.10.99zzv
 - Find my torrent: an ignored item no longer comes back when the list is redrawn before the next scan (it stayed in the last scan's snapshot, e.g. after a failed Replace)
 
@@ -2898,6 +2901,13 @@ function st_lib_out($t, $cfg) {
 }
 function st_lib_in($tor, $cfg) { return $tor === null ? null : array_values(array_filter((array)$tor, function ($t) use ($cfg) { return st_lib_out($t, $cfg) === ''; })); }
 function st_norm($s) { return preg_replace('/[^a-z0-9]+/', '', strtolower((string)$s)); }
+// Sonarr/Radarr may list a release with a language word after a space ('...-PTHD HUN') while the torrent is '...-PTHD' (item 211)
+function st_norm_rel($s) { return st_norm(preg_replace('/(?:\s+(?:hun|eng|hungarian|english))+\s*$/i', '', (string)$s)); }
+// the same release? Equal names, or one of the two has only such an extra language word at its end (HUN against ENG is not equal)
+function st_same_rel($a, $b) {
+    $x = st_norm($a); $y = st_norm($b);
+    return $x !== '' && $y !== '' && ($x === $y || st_norm_rel($a) === $y || $x === st_norm_rel($b));
+}
 function st_fmt($b) {
     $b = (float)$b;
     if ($b >= 1e12) { return number_format($b / 1e12, 2) . ' TB'; }
@@ -3386,7 +3396,7 @@ function st_sp_step(&$j, $tor) {
     $pt = null;
     if (!empty($j['hash'])) { $pt = $by[$j['hash']] ?? null; }
     else {
-        foreach ((array)$tor as $t) { if (st_norm($t['name'] ?? '') === st_norm($j['pack']) && (int)($t['added_on'] ?? 0) >= (int)$j['gt'] - 600) { $pt = $t; $j['hash'] = strtolower((string)$t['hash']); st_qb('/api/v2/torrents/addTags', ['hashes' => $t['hash'], 'tags' => 'seasonrepacker']); break; } }
+        foreach ((array)$tor as $t) { if (st_same_rel($t['name'] ?? '', $j['pack']) && (int)($t['added_on'] ?? 0) >= (int)$j['gt'] - 600) { $pt = $t; $j['hash'] = strtolower((string)$t['hash']); st_qb('/api/v2/torrents/addTags', ['hashes' => $t['hash'], 'tags' => 'seasonrepacker']); break; } }
     }
     if ($stage === 'grabbed' || $stage === 'downloading') {
         if (!$pt) {
@@ -3512,7 +3522,7 @@ function st_sp_cancel($id) {
         $qid = 0; $hash = strtolower((string)($job['hash'] ?? ''));
         foreach ((array)($q['records'] ?? []) as $r) {
             $dl = strtolower((string)($r['downloadId'] ?? ''));
-            if (($hash !== '' && $dl === $hash) || ((int)($r['seriesId'] ?? 0) === (int)$job['series_id'] && st_norm($r['title'] ?? '') === st_norm($job['pack']))) { $qid = (int)$r['id']; if ($hash === '' && $dl !== '') { $hash = $dl; } break; }
+            if (($hash !== '' && $dl === $hash) || ((int)($r['seriesId'] ?? 0) === (int)$job['series_id'] && st_same_rel($r['title'] ?? '', $job['pack']))) { $qid = (int)$r['id']; if ($hash === '' && $dl !== '') { $hash = $dl; } break; }
         }
         if ($qid > 0) {
             [$cd, $rd, $ed] = st_arr('sonarr', '/queue/' . $qid . '?removeFromClient=true&blocklist=true', 'DELETE', null, 60);
@@ -3599,6 +3609,19 @@ function st_sp_tick(&$state, $tor) {
         }
     }
     unset($j);
+    // a job stuck because its pack was not seen in qBittorrent (no hash) goes on when the pack is there after all (item 211:
+    // Tulsa King S04, a name with an extra HUN); not when a later job of the same season exists
+    $newest = [];
+    foreach ($state['packjobs'] as $j) { $newest[$j['key']] = max($newest[$j['key']] ?? 0, (int)($j['gt'] ?? $j['t'])); }
+    foreach ($state['packjobs'] as &$j) {
+        if (!st_sp_lost($j) || $newest[$j['key']] > (int)($j['gt'] ?? $j['t'])) { continue; }
+        foreach ((array)$tor as $t) {
+            if (!st_same_rel($t['name'] ?? '', $j['pack']) || (int)($t['added_on'] ?? 0) < (int)$j['gt'] - 600) { continue; }
+            $j['stage'] = 'grabbed'; $j['msg'] = st_tr('pk.sent'); $j['t'] = time(); $ch = true; // the next tick takes it from here
+            break;
+        }
+    }
+    unset($j);
     // a job stuck before the delete (the pack downloaded, pack_path known, no dt) whose season Sonarr then imported by itself
     // goes on to 'imported': monitoring back, the single-episode torrents to the trash folder (seen 2026-10-30: Dark Matter S02)
     foreach ($state['packjobs'] as &$j) {
@@ -3620,8 +3643,12 @@ function st_sp_tick(&$state, $tor) {
 function st_sp_recheck($j) {
     return $j['stage'] === 'blocked' && !empty($j['pack_path']) && empty($j['dt']) && time() - (int)$j['t'] <= 86400;
 }
+// a job stuck because the pack never showed up in qBittorrent: looked for again for a day
+function st_sp_lost($j) {
+    return $j['stage'] === 'blocked' && empty($j['hash']) && empty($j['pack_path']) && empty($j['dt']) && time() - (int)$j['t'] <= 86400;
+}
 function st_sp_active($state) {
-    foreach ((array)($state['packjobs'] ?? []) as $j) { if (!in_array($j['stage'], ['done', 'failed', 'blocked'], true) || st_sp_recheck($j)) { return true; } }
+    foreach ((array)($state['packjobs'] ?? []) as $j) { if (!in_array($j['stage'], ['done', 'failed', 'blocked'], true) || st_sp_recheck($j) || st_sp_lost($j)) { return true; } }
     return false;
 }
 function st_sp_clear() {
@@ -5021,9 +5048,9 @@ function st_replace_grab_do($key, $it, $mode, $row) {
 // Tags the torrent that Radarr / Sonarr grabbed for a replacement job in qBittorrent: findmytorrent for a replacement of unseeded content,
 // updateme for a smaller release. The torrent is recognised by its name (the release title) and by being added after the job started.
 function st_job_tag($j, $tor) {
-    $want = st_norm($j['new'] ?? ''); if ($want === '') { return false; }
+    $want = (string)($j['new'] ?? ''); if (st_norm($want) === '') { return false; }
     foreach ($tor as $t) {
-        if (st_norm($t['name'] ?? '') !== $want || (int)($t['added_on'] ?? 0) < (int)($j['gt'] ?? $j['t']) - 600) { continue; }
+        if (!st_same_rel($t['name'] ?? '', $want) || (int)($t['added_on'] ?? 0) < (int)($j['gt'] ?? $j['t']) - 600) { continue; }
         [$c] = st_qb('/api/v2/torrents/addTags', ['hashes' => $t['hash'], 'tags' => (($j['mode'] ?? '') === 'repl') ? 'findmytorrent' : 'updateme']);
         if ($c === 200) { return true; } // qBittorrent busy or unreachable: not tagged yet, the next check tries again
         continue;
@@ -5043,10 +5070,10 @@ function st_fmt_left($tl) {
 }
 function st_dl_summary($s) {
     $want = []; $hashes = [];
-    foreach ((array)($s['jobs'] ?? []) as $j) { if (in_array($j['stage'] ?? '', ['grabbed', 'downloading'], true)) { $want[st_norm($j['new'] ?? '')] = (string)($j['id'] ?? ''); } }
+    foreach ((array)($s['jobs'] ?? []) as $j) { if (in_array($j['stage'] ?? '', ['grabbed', 'downloading'], true)) { $want[st_norm_rel($j['new'] ?? '')] = (string)($j['id'] ?? ''); } }
     foreach ((array)($s['packjobs'] ?? []) as $j) {
         if (!in_array($j['stage'] ?? '', ['grabbed', 'downloading'], true)) { continue; }
-        if (!empty($j['hash'])) { $hashes[strtolower((string)$j['hash'])] = (string)($j['id'] ?? ''); } else { $want[st_norm($j['pack'] ?? '')] = (string)($j['id'] ?? ''); }
+        if (!empty($j['hash'])) { $hashes[strtolower((string)$j['hash'])] = (string)($j['id'] ?? ''); } else { $want[st_norm_rel($j['pack'] ?? '')] = (string)($j['id'] ?? ''); }
     }
     unset($want['']);
     $n = count($want) + count($hashes);
@@ -5058,7 +5085,7 @@ function st_dl_summary($s) {
     $mv = 0.0; $mrate = 0; $last = 0.0; $lastEta = -1; // bytes still to move to the array, the measured move speed, the download that ends last
     $dl = array_flip(['downloading', 'metaDL', 'forcedMetaDL', 'stalledDL', 'checkingDL', 'pausedDL', 'stoppedDL', 'queuedDL', 'forcedDL', 'allocating']);
     foreach ($tor as $t) {
-        $id = $hashes[strtolower((string)($t['hash'] ?? ''))] ?? $want[st_norm($t['name'] ?? '')] ?? null;
+        $id = $hashes[strtolower((string)($t['hash'] ?? ''))] ?? $want[st_norm_rel($t['name'] ?? '')] ?? null;
         if ($id === null) { continue; }
         // per job (its own Activity row): progress, bytes, speed and time left; a move gets its own measured progress
         $st = (string)($t['state'] ?? ''); $size = (float)($t['size'] ?? 0); $eta = (int)($t['eta'] ?? -1);

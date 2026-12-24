@@ -237,7 +237,7 @@ function st_sp_step(&$j, $tor) {
     $pt = null;
     if (!empty($j['hash'])) { $pt = $by[$j['hash']] ?? null; }
     else {
-        foreach ((array)$tor as $t) { if (st_norm($t['name'] ?? '') === st_norm($j['pack']) && (int)($t['added_on'] ?? 0) >= (int)$j['gt'] - 600) { $pt = $t; $j['hash'] = strtolower((string)$t['hash']); st_qb('/api/v2/torrents/addTags', ['hashes' => $t['hash'], 'tags' => 'seasonrepacker']); break; } }
+        foreach ((array)$tor as $t) { if (st_same_rel($t['name'] ?? '', $j['pack']) && (int)($t['added_on'] ?? 0) >= (int)$j['gt'] - 600) { $pt = $t; $j['hash'] = strtolower((string)$t['hash']); st_qb('/api/v2/torrents/addTags', ['hashes' => $t['hash'], 'tags' => 'seasonrepacker']); break; } }
     }
     if ($stage === 'grabbed' || $stage === 'downloading') {
         if (!$pt) {
@@ -363,7 +363,7 @@ function st_sp_cancel($id) {
         $qid = 0; $hash = strtolower((string)($job['hash'] ?? ''));
         foreach ((array)($q['records'] ?? []) as $r) {
             $dl = strtolower((string)($r['downloadId'] ?? ''));
-            if (($hash !== '' && $dl === $hash) || ((int)($r['seriesId'] ?? 0) === (int)$job['series_id'] && st_norm($r['title'] ?? '') === st_norm($job['pack']))) { $qid = (int)$r['id']; if ($hash === '' && $dl !== '') { $hash = $dl; } break; }
+            if (($hash !== '' && $dl === $hash) || ((int)($r['seriesId'] ?? 0) === (int)$job['series_id'] && st_same_rel($r['title'] ?? '', $job['pack']))) { $qid = (int)$r['id']; if ($hash === '' && $dl !== '') { $hash = $dl; } break; }
         }
         if ($qid > 0) {
             [$cd, $rd, $ed] = st_arr('sonarr', '/queue/' . $qid . '?removeFromClient=true&blocklist=true', 'DELETE', null, 60);
@@ -450,6 +450,19 @@ function st_sp_tick(&$state, $tor) {
         }
     }
     unset($j);
+    // a job stuck because its pack was not seen in qBittorrent (no hash) goes on when the pack is there after all (item 211:
+    // Tulsa King S04, a name with an extra HUN); not when a later job of the same season exists
+    $newest = [];
+    foreach ($state['packjobs'] as $j) { $newest[$j['key']] = max($newest[$j['key']] ?? 0, (int)($j['gt'] ?? $j['t'])); }
+    foreach ($state['packjobs'] as &$j) {
+        if (!st_sp_lost($j) || $newest[$j['key']] > (int)($j['gt'] ?? $j['t'])) { continue; }
+        foreach ((array)$tor as $t) {
+            if (!st_same_rel($t['name'] ?? '', $j['pack']) || (int)($t['added_on'] ?? 0) < (int)$j['gt'] - 600) { continue; }
+            $j['stage'] = 'grabbed'; $j['msg'] = st_tr('pk.sent'); $j['t'] = time(); $ch = true; // the next tick takes it from here
+            break;
+        }
+    }
+    unset($j);
     // a job stuck before the delete (the pack downloaded, pack_path known, no dt) whose season Sonarr then imported by itself
     // goes on to 'imported': monitoring back, the single-episode torrents to the trash folder (seen 2026-10-30: Dark Matter S02)
     foreach ($state['packjobs'] as &$j) {
@@ -471,8 +484,12 @@ function st_sp_tick(&$state, $tor) {
 function st_sp_recheck($j) {
     return $j['stage'] === 'blocked' && !empty($j['pack_path']) && empty($j['dt']) && time() - (int)$j['t'] <= 86400;
 }
+// a job stuck because the pack never showed up in qBittorrent: looked for again for a day
+function st_sp_lost($j) {
+    return $j['stage'] === 'blocked' && empty($j['hash']) && empty($j['pack_path']) && empty($j['dt']) && time() - (int)$j['t'] <= 86400;
+}
 function st_sp_active($state) {
-    foreach ((array)($state['packjobs'] ?? []) as $j) { if (!in_array($j['stage'], ['done', 'failed', 'blocked'], true) || st_sp_recheck($j)) { return true; } }
+    foreach ((array)($state['packjobs'] ?? []) as $j) { if (!in_array($j['stage'], ['done', 'failed', 'blocked'], true) || st_sp_recheck($j) || st_sp_lost($j)) { return true; } }
     return false;
 }
 function st_sp_clear() {

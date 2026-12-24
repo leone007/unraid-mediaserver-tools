@@ -936,9 +936,9 @@ function st_replace_grab_do($key, $it, $mode, $row) {
 // Tags the torrent that Radarr / Sonarr grabbed for a replacement job in qBittorrent: findmytorrent for a replacement of unseeded content,
 // updateme for a smaller release. The torrent is recognised by its name (the release title) and by being added after the job started.
 function st_job_tag($j, $tor) {
-    $want = st_norm($j['new'] ?? ''); if ($want === '') { return false; }
+    $want = (string)($j['new'] ?? ''); if (st_norm($want) === '') { return false; }
     foreach ($tor as $t) {
-        if (st_norm($t['name'] ?? '') !== $want || (int)($t['added_on'] ?? 0) < (int)($j['gt'] ?? $j['t']) - 600) { continue; }
+        if (!st_same_rel($t['name'] ?? '', $want) || (int)($t['added_on'] ?? 0) < (int)($j['gt'] ?? $j['t']) - 600) { continue; }
         [$c] = st_qb('/api/v2/torrents/addTags', ['hashes' => $t['hash'], 'tags' => (($j['mode'] ?? '') === 'repl') ? 'findmytorrent' : 'updateme']);
         if ($c === 200) { return true; } // qBittorrent busy or unreachable: not tagged yet, the next check tries again
         continue;
@@ -958,10 +958,10 @@ function st_fmt_left($tl) {
 }
 function st_dl_summary($s) {
     $want = []; $hashes = [];
-    foreach ((array)($s['jobs'] ?? []) as $j) { if (in_array($j['stage'] ?? '', ['grabbed', 'downloading'], true)) { $want[st_norm($j['new'] ?? '')] = (string)($j['id'] ?? ''); } }
+    foreach ((array)($s['jobs'] ?? []) as $j) { if (in_array($j['stage'] ?? '', ['grabbed', 'downloading'], true)) { $want[st_norm_rel($j['new'] ?? '')] = (string)($j['id'] ?? ''); } }
     foreach ((array)($s['packjobs'] ?? []) as $j) {
         if (!in_array($j['stage'] ?? '', ['grabbed', 'downloading'], true)) { continue; }
-        if (!empty($j['hash'])) { $hashes[strtolower((string)$j['hash'])] = (string)($j['id'] ?? ''); } else { $want[st_norm($j['pack'] ?? '')] = (string)($j['id'] ?? ''); }
+        if (!empty($j['hash'])) { $hashes[strtolower((string)$j['hash'])] = (string)($j['id'] ?? ''); } else { $want[st_norm_rel($j['pack'] ?? '')] = (string)($j['id'] ?? ''); }
     }
     unset($want['']);
     $n = count($want) + count($hashes);
@@ -973,7 +973,7 @@ function st_dl_summary($s) {
     $mv = 0.0; $mrate = 0; $last = 0.0; $lastEta = -1; // bytes still to move to the array, the measured move speed, the download that ends last
     $dl = array_flip(['downloading', 'metaDL', 'forcedMetaDL', 'stalledDL', 'checkingDL', 'pausedDL', 'stoppedDL', 'queuedDL', 'forcedDL', 'allocating']);
     foreach ($tor as $t) {
-        $id = $hashes[strtolower((string)($t['hash'] ?? ''))] ?? $want[st_norm($t['name'] ?? '')] ?? null;
+        $id = $hashes[strtolower((string)($t['hash'] ?? ''))] ?? $want[st_norm_rel($t['name'] ?? '')] ?? null;
         if ($id === null) { continue; }
         // per job (its own Activity row): progress, bytes, speed and time left; a move gets its own measured progress
         $st = (string)($t['state'] ?? ''); $size = (float)($t['size'] ?? 0); $eta = (int)($t['eta'] ?? -1);

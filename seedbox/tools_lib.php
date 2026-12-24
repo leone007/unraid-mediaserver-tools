@@ -307,6 +307,13 @@ function st_lib_out($t, $cfg) {
 }
 function st_lib_in($tor, $cfg) { return $tor === null ? null : array_values(array_filter((array)$tor, function ($t) use ($cfg) { return st_lib_out($t, $cfg) === ''; })); }
 function st_norm($s) { return preg_replace('/[^a-z0-9]+/', '', strtolower((string)$s)); }
+// Sonarr/Radarr may list a release with a language word after a space ('...-PTHD HUN') while the torrent is '...-PTHD' (item 211)
+function st_norm_rel($s) { return st_norm(preg_replace('/(?:\s+(?:hun|eng|hungarian|english))+\s*$/i', '', (string)$s)); }
+// the same release? Equal names, or one of the two has only such an extra language word at its end (HUN against ENG is not equal)
+function st_same_rel($a, $b) {
+    $x = st_norm($a); $y = st_norm($b);
+    return $x !== '' && $y !== '' && ($x === $y || st_norm_rel($a) === $y || $x === st_norm_rel($b));
+}
 function st_fmt($b) {
     $b = (float)$b;
     if ($b >= 1e12) { return number_format($b / 1e12, 2) . ' TB'; }
