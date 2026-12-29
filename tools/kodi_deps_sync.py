@@ -6,7 +6,7 @@
 # also in the official repository, Kodi takes the higher of the official and the newest third-party version (update
 # mode "any repository"), so carrying the newest copy here makes repository.jurialmunkey unnecessary for the skin.
 #
-# For every id of DEPS: the newest version in jurialmunkey's omega index is downloaded, checked (zip opens, its
+# For every id of DEPS: the newest version in jurialmunkey's common index (repo/zips) is downloaded, checked (zip opens, its
 # <id>/addon.xml has the same id and version) and uploaded as an asset of the GitHub release whose tag is the add-on id
 # (the newest KEEP zips stay); then dist/kodi/skins/addons.xml (+ .md5) is rewritten: the skin's entry stays as it is,
 # the dependencies' entries come from the zips' addon.xml. repository.jellynas reads that file as its second <dir>
@@ -19,7 +19,8 @@ R = os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file__)), '.
 SKINS = os.path.join(R, 'dist', 'kodi', 'skins')
 SKIN_ID = 'skin.arctic.fuse.2.jellynas'
 GH_REPO, KEEP = 'leone007/unraid-mediaserver-tools', 2
-JM = 'https://raw.githubusercontent.com/jurialmunkey/repository.jurialmunkey/master/omega/zips/'
+# since 2026-12-21 the scripts, modules and resources are in repo/zips; omega/zips and piers/zips hold only the skins
+JM = 'https://raw.githubusercontent.com/jurialmunkey/repository.jurialmunkey/master/repo/zips/'
 # the skin's requires that come from jurialmunkey, plus their own jurialmunkey requires that need a newer
 # version than the official repository has (script.module.jurialmunkey 0.2.39, script.module.infotagger 0.1.0)
 DEPS = ['script.skinvariables', 'script.texturemaker', 'plugin.video.themoviedb.helper', 'resource.font.robotocjksc',
@@ -58,7 +59,7 @@ def newest(index, aid):
     root = ET.fromstring(index)
     vs = [a.get('version') for a in root.findall('addon') if a.get('id') == aid]
     if not vs:
-        raise RuntimeError('%s: not in jurialmunkey omega index' % aid)
+        raise RuntimeError('%s: not in jurialmunkey repo/zips index' % aid)
     return max(vs, key=vkey)
 
 
@@ -87,7 +88,7 @@ def release(aid, fn):
         gh('release', 'view', aid, '-R', GH_REPO)
     except RuntimeError:
         gh('release', 'create', aid, '-R', GH_REPO, '--title', aid + ' (Kodi repository files)', '--notes',
-           'Unchanged copy of jurialmunkey\'s %s (omega) for repository.jellynas, so Kodi finds the Arctic Fuse 2 '
+           'Unchanged copy of jurialmunkey\'s %s for repository.jellynas, so Kodi finds the Arctic Fuse 2 '
            'JELLYNAS dependencies. Source: %s%s/. Sync: tools/kodi_deps_sync.py.' % (aid, JM, aid))
     names = gh('release', 'view', aid, '-R', GH_REPO, '--json', 'assets', '-q', '.assets[].name').split()
     base = os.path.basename(fn)
