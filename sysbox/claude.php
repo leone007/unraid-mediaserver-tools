@@ -101,6 +101,23 @@ function cl_keys($d, $text, $enter = true) {
     cl_exec($d, 'tmux send-keys -t ' . CL_TMUX . ' -l ' . escapeshellarg($text));
     if ($enter) { usleep(300000); cl_exec($d, 'tmux send-keys -t ' . CL_TMUX . ' Enter'); }
 }
+// a slash command typed into the prompt: Enter only when the prompt line really holds it. An open dialog (2026-12-04, 2027-01-01:
+// "Teach auto mode about your environment?") swallows the letters, and a blind Enter would accept the dialog; then Escape
+// closes it and the command is typed again. false = the prompt could not be reached, nothing was confirmed.
+function cl_at_prompt($t, $cmd) {
+    return preg_match_all('/^[\s|\x{2502}]*\x{276F}(.*)$/mu', $t, $m) && trim(end($m[1]), " \t\u{00A0}|\u{2502}") === $cmd;
+}
+function cl_command($d, $cmd) {
+    for ($i = 0; $i < 3; $i++) {
+        cl_exec($d, 'tmux send-keys -t ' . CL_TMUX . ' C-u'); usleep(200000);
+        cl_keys($d, $cmd, false); usleep(700000);
+        if (cl_at_prompt(cl_exec($d, 'tmux capture-pane -p -J -t ' . CL_TMUX), $cmd)) { cl_exec($d, 'tmux send-keys -t ' . CL_TMUX . ' Enter'); return true; }
+        // what was typed is cleared first: in a dialog with a search field the first Escape only empties the field
+        cl_exec($d, 'tmux send-keys -t ' . CL_TMUX . ' C-u'); usleep(200000);
+        for ($k = 0; $k <= $i; $k++) { cl_exec($d, 'tmux send-keys -t ' . CL_TMUX . ' Escape'); usleep(900000); } // the Settings search needs two
+    }
+    return false;
+}
 $op = (string)($_POST['op'] ?? '');
 if (in_array($op, ['login_status', 'login_start', 'login_code', 'login_cancel'], true)) {
     $d = sx_docker();
@@ -111,7 +128,7 @@ if (in_array($op, ['login_status', 'login_start', 'login_code', 'login_cancel'],
     if ($op === 'login_cancel') { cl_exec($d, 'tmux send-keys -t ' . CL_TMUX . ' Escape'); sx_json(['ok' => true] + $base); }
     if ($op === 'login_start') {
         $before = cl_oauth(cl_pane($d));
-        cl_keys($d, '/login');
+        if (!cl_command($d, '/login')) { sx_json(['ok' => false, 'error' => sx_tr('cl.e_dialog')] + $base); }
         $menu = false;
         for ($i = 0; $i < 20; $i++) {
             sleep(1); $t = cl_pane($d); $u = cl_oauth($t);

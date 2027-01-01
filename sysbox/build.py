@@ -23,7 +23,7 @@ out=r'''<?xml version='1.0' standalone='yes'?>
 <!ENTITY name      "sysbox">
 <!ENTITY author    "leone007">
 <!ENTITY title     "Sysbox">
-<!ENTITY version   "2026.10.46">
+<!ENTITY version   "2026.10.47">
 <!ENTITY plugdir   "/usr/local/emhttp/plugins/&name;">
 <!ENTITY cfgdir    "/boot/config/plugins/&name;">
 ]>
@@ -36,6 +36,9 @@ out=r'''<?xml version='1.0' standalone='yes'?>
         pluginURL="https://raw.githubusercontent.com/leone007/unraid-mediaserver-tools/main/dist/&name;.plg">
 
 <CHANGES>
+###2026.10.47
+- Claude Guard: Renew login no longer fails (or accepts something by mistake) when another window is open in the Claude terminal. It closes that window first, and presses Enter only when /login really stands in the command line. If the window cannot be closed, it says so and confirms nothing.
+
 ###2026.10.46
 - Claude Guard: the report now also sees when the server's network cable link was lost and came back (Link is Down, Link is Up in the syslog), to the second. When NFS or another service restarts because of it, the report can name the cause instead of saying it is unknown.
 

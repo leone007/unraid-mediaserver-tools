@@ -4554,6 +4554,9 @@
  "cl.e_notrun": {
   "text": "A Claude nem fut a tmux munkamenetben; előbb indítsd el a Claude gombbal."
  },
+ "cl.e_dialog": {
+  "text": "A Claude termináljában egy másik ablak van nyitva, és nem sikerült bezárni. Semmit nem fogadtunk el benne. Nyisd meg a terminált (Claude gomb), zárd be Escape-pel, és indítsd újra."
+ },
  "cl.e_nolink": {
   "text": "A belépési link 20 másodpercen belül nem jelent meg."
  },

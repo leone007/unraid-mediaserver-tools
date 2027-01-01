@@ -3,7 +3,7 @@
 <!ENTITY name      "sysbox">
 <!ENTITY author    "leone007">
 <!ENTITY title     "Sysbox">
-<!ENTITY version   "2026.10.46">
+<!ENTITY version   "2026.10.47">
 <!ENTITY plugdir   "/usr/local/emhttp/plugins/&name;">
 <!ENTITY cfgdir    "/boot/config/plugins/&name;">
 ]>
@@ -16,6 +16,9 @@
         pluginURL="https://raw.githubusercontent.com/leone007/unraid-mediaserver-tools/main/dist/&name;.plg">
 
 <CHANGES>
+###2026.10.47
+- Claude Guard: Renew login no longer fails (or accepts something by mistake) when another window is open in the Claude terminal. It closes that window first, and presses Enter only when /login really stands in the command line. If the window cannot be closed, it says so and confirms nothing.
+
 ###2026.10.46
 - Claude Guard: the report now also sees when the server's network cable link was lost and came back (Link is Down, Link is Up in the syslog), to the second. When NFS or another service restarts because of it, the report can name the cause instead of saying it is unknown.
 
@@ -9827,6 +9830,10 @@ function mt_i18n_js($dir, $name, $only = null) {
   "text": "Claude is not running in the tmux session; start it with the Claude button first.",
   "note": "error from claude.php"
  },
+ "cl.e_dialog": {
+  "text": "Another window is open in the Claude terminal and could not be closed. Nothing was confirmed in it. Open the terminal (Claude button), close it with Escape, then start again.",
+  "note": "error from claude.php: /login could not be typed because a dialog is open in the terminal"
+ },
  "cl.e_nolink": {
   "text": "The login link did not appear within 20 seconds.",
   "note": "error from claude.php"
@@ -14411,6 +14418,9 @@ function mt_i18n_js($dir, $name, $only = null) {
  "cl.e_notrun": {
   "text": "A Claude nem fut a tmux munkamenetben; előbb indítsd el a Claude gombbal."
  },
+ "cl.e_dialog": {
+  "text": "A Claude termináljában egy másik ablak van nyitva, és nem sikerült bezárni. Semmit nem fogadtunk el benne. Nyisd meg a terminált (Claude gomb), zárd be Escape-pel, és indítsd újra."
+ },
  "cl.e_nolink": {
   "text": "A belépési link 20 másodpercen belül nem jelent meg."
  },
@@ -15225,6 +15235,23 @@ function cl_keys($d, $text, $enter = true) {
     cl_exec($d, 'tmux send-keys -t ' . CL_TMUX . ' -l ' . escapeshellarg($text));
     if ($enter) { usleep(300000); cl_exec($d, 'tmux send-keys -t ' . CL_TMUX . ' Enter'); }
 }
+// a slash command typed into the prompt: Enter only when the prompt line really holds it. An open dialog (2026-12-04, 2027-01-01:
+// "Teach auto mode about your environment?") swallows the letters, and a blind Enter would accept the dialog; then Escape
+// closes it and the command is typed again. false = the prompt could not be reached, nothing was confirmed.
+function cl_at_prompt($t, $cmd) {
+    return preg_match_all('/^[\s|\x{2502}]*\x{276F}(.*)$/mu', $t, $m) && trim(end($m[1]), " \t\u{00A0}|\u{2502}") === $cmd;
+}
+function cl_command($d, $cmd) {
+    for ($i = 0; $i < 3; $i++) {
+        cl_exec($d, 'tmux send-keys -t ' . CL_TMUX . ' C-u'); usleep(200000);
+        cl_keys($d, $cmd, false); usleep(700000);
+        if (cl_at_prompt(cl_exec($d, 'tmux capture-pane -p -J -t ' . CL_TMUX), $cmd)) { cl_exec($d, 'tmux send-keys -t ' . CL_TMUX . ' Enter'); return true; }
+        // what was typed is cleared first: in a dialog with a search field the first Escape only empties the field
+        cl_exec($d, 'tmux send-keys -t ' . CL_TMUX . ' C-u'); usleep(200000);
+        for ($k = 0; $k <= $i; $k++) { cl_exec($d, 'tmux send-keys -t ' . CL_TMUX . ' Escape'); usleep(900000); } // the Settings search needs two
+    }
+    return false;
+}
 $op = (string)($_POST['op'] ?? '');
 if (in_array($op, ['login_status', 'login_start', 'login_code', 'login_cancel'], true)) {
     $d = sx_docker();
@@ -15235,7 +15262,7 @@ if (in_array($op, ['login_status', 'login_start', 'login_code', 'login_cancel'],
     if ($op === 'login_cancel') { cl_exec($d, 'tmux send-keys -t ' . CL_TMUX . ' Escape'); sx_json(['ok' => true] + $base); }
     if ($op === 'login_start') {
         $before = cl_oauth(cl_pane($d));
-        cl_keys($d, '/login');
+        if (!cl_command($d, '/login')) { sx_json(['ok' => false, 'error' => sx_tr('cl.e_dialog')] + $base); }
         $menu = false;
         for ($i = 0; $i < 20; $i++) {
             sleep(1); $t = cl_pane($d); $u = cl_oauth($t);

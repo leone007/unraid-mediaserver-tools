@@ -6060,6 +6060,10 @@
   "text": "Claude is not running in the tmux session; start it with the Claude button first.",
   "note": "error from claude.php"
  },
+ "cl.e_dialog": {
+  "text": "Another window is open in the Claude terminal and could not be closed. Nothing was confirmed in it. Open the terminal (Claude button), close it with Escape, then start again.",
+  "note": "error from claude.php: /login could not be typed because a dialog is open in the terminal"
+ },
  "cl.e_nolink": {
   "text": "The login link did not appear within 20 seconds.",
   "note": "error from claude.php"
